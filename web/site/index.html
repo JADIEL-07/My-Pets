@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html class="light" lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0, viewport-fit=cover" name="viewport"/>
+<title>My Pets — Simulador de Mascotas 3D</title>
+<meta name="description" content="Descarga My Pets, el simulador de mascotas en 3D para Android y PC."/>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@500;600;700;800&amp;family=Rubik:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>tailwind.config = { darkMode: "class", theme: { extend: { colors: { "secondary-container": "#6dcfff", "primary-container": "#7952f5", "tertiary-fixed-dim": "#ffb77f", "on-background": "#001453", "on-secondary-container": "#005775", "surface-dim": "#d1d8ff", "inverse-surface": "#162a6f", "tertiary": "#894800", "on-primary-container": "#fcf6ff", "outline": "#797487", "on-surface": "#001453", "error-container": "#ffdad6", "on-primary-fixed-variant": "#4d13c9", "surface-container-lowest": "#ffffff", "surface": "#fbf8ff", "secondary": "#006688", "primary-fixed": "#e7deff", "inverse-primary": "#ccbeff", "surface-container": "#ecedff", "on-error": "#ffffff", "on-secondary": "#ffffff", "surface-container-high": "#e4e7ff", "secondary-fixed-dim": "#77d1ff", "primary-fixed-dim": "#ccbeff", "on-tertiary-container": "#fff5f1", "on-tertiary-fixed-variant": "#6f3900", "on-primary": "#ffffff", "background": "#fbf8ff", "on-tertiary-fixed": "#2f1500", "surface-container-low": "#f3f2ff", "tertiary-container": "#a85f1a", "on-primary-fixed": "#1f0060", "on-secondary-fixed-variant": "#004d68", "error": "#ba1a1a", "surface-bright": "#fbf8ff", "inverse-on-surface": "#efefff", "on-error-container": "#93000a", "surface-variant": "#dde1ff", "surface-container-highest": "#dde1ff", "outline-variant": "#cac3d8", "primary": "#6034db", "surface-tint": "#653ae0", "on-surface-variant": "#484455", "tertiary-fixed": "#ffdcc4", "secondary-fixed": "#c2e8ff", "on-tertiary": "#ffffff", "on-secondary-fixed": "#001e2c" }, borderRadius: { "DEFAULT": "1rem", "lg": "2rem", "xl": "3rem", "full": "9999px" }, spacing: { "space-xl": "2.25rem", "space-xs": "0.25rem", "space-sm": "0.5rem", "space-md": "1rem", "space-lg": "1.5rem" }, fontFamily: { "headline-sm": ["Rubik"], "title-md": ["Rubik"], "headline-lg-mobile": ["Rubik"], "body-sm": ["Nunito Sans"], "label-md": ["Nunito Sans"], "label-sm": ["Nunito Sans"], "body-md": ["Nunito Sans"] }, fontSize: { "headline-sm": ["20px", { lineHeight: "28px", fontWeight: "600" }], "title-md": ["18px", { lineHeight: "24px", fontWeight: "600" }], "headline-lg-mobile": ["26px", { lineHeight: "34px", fontWeight: "700" }], "body-sm": ["13px", { lineHeight: "18px", fontWeight: "500" }], "label-md": ["12px", { lineHeight: "16px", letterSpacing: "0.03em", fontWeight: "700" }], "label-sm": ["11px", { lineHeight: "14px", letterSpacing: "0.04em", fontWeight: "800" }], "body-md": ["15px", { lineHeight: "22px", fontWeight: "500" }] } } } };</script>
+<style>html,body{margin:0;padding:0;}body{overscroll-behavior:none;}.pb-safe{padding-bottom:env(safe-area-inset-bottom,0px);}.pt-safe{padding-top:env(safe-area-inset-top,0px);}::-webkit-scrollbar{display:none;}</style>
+</head>
+<body class="bg-surface text-on-surface flex flex-col min-h-screen">
+<header class="fixed top-0 w-full z-50 bg-surface/80 backdrop-blur-xl pt-safe shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
+<div class="h-16 px-space-md max-w-xl mx-auto flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary-container text-on-primary-container flex items-center justify-center"><span class="material-symbols-outlined">pets</span></div>
+<h1 class="font-title-md text-title-md text-on-surface tracking-tight">My Pets</h1>
+</div>
+<a href="#descargas" class="px-4 py-2 rounded-full bg-primary text-on-primary font-label-md text-label-md">Descargar</a>
+</div>
+</header>
+
+<main class="flex-1 w-full pt-16 pb-safe">
+<div class="flex flex-col w-full max-w-xl mx-auto px-space-md pb-space-xl gap-space-lg">
+
+<!-- 1. HERO -->
+<section class="flex flex-col items-center text-center gap-space-md pt-space-sm">
+<div class="inline-flex items-center gap-space-xs px-space-md py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed shadow-sm">
+<span class="material-symbols-outlined text-sm text-primary" style="font-variation-settings:'FILL' 1;">stars</span>
+<span class="font-label-sm text-label-sm uppercase tracking-wider">LANZAMIENTO OFICIAL V<span data-version>1.0.4</span> • PC &amp; MOBILE</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<h2 class="font-headline-lg-mobile text-headline-lg-mobile tracking-tight">¡Bienvenido a <span class="text-primary-container">My Pets</span>! El simulador de mascotas en 3D</h2>
+<p class="font-body-md text-body-md text-on-surface-variant max-w-md mx-auto">Adopta, cría y crea un lazo único con tu compañero felino en un mundo virtual lleno de vida, rutinas de cuidado táctil y minijuegos interactivos.</p>
+</div>
+<div class="relative w-64 h-64 mt-space-xs flex items-center justify-center">
+<div class="absolute inset-0 rounded-full bg-gradient-to-tr from-primary/20 via-secondary-container/40 to-tertiary-fixed-dim/30 blur-2xl scale-110"></div>
+<div class="relative w-56 h-56 rounded-full p-1.5 bg-gradient-to-br from-primary-fixed-dim via-surface-container-lowest to-secondary-fixed shadow-xl overflow-hidden">
+<img alt="Mascota gatita tricolor 3D de My Pets" class="w-full h-full object-cover rounded-full hover:scale-105 transition-transform duration-300" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBBSKhjadwgBculaIJD_KjbcBIXocTzLv_koNhtdX01QcXbzZnAkfs9QDqjibS9PuPKjpZmpIFG2mxe9ob3y7yKX-6tSl1wz5cB2KRCx92JSp0L5vyEOoAGMVN8y5TWp0JXfyeGDdKc4-4EmcwJW-GKOqfhWwYJb51MY3VbyqVY26CwWfUQ8_MTl7XI-NlJBXDt-IuZmABdCHBUWLpGOHC2mRhltD70ImNF6Ob-HLPxBtvWfYNgOVCpSBlMPXYgSJbY_1Y"/>
+</div>
+<div class="absolute -top-1 -right-2 bg-surface-container-lowest px-3 py-1 rounded-full shadow-md flex items-center gap-1 animate-bounce">
+<span class="material-symbols-outlined text-sm text-tertiary-container" style="font-variation-settings:'FILL' 1;">favorite</span>
+<span class="font-label-sm text-label-sm text-tertiary-container">¡Súper dócil!</span>
+</div>
+<div class="absolute bottom-2 -left-3 bg-surface-container-lowest px-3 py-1 rounded-full shadow-md flex items-center gap-1">
+<span class="material-symbols-outlined text-sm text-secondary" style="font-variation-settings:'FILL' 1;">sound_detection_loud_sound</span>
+<span class="font-label-sm text-label-sm text-secondary">Ronroneo 440Hz</span>
+</div>
+</div>
+<div class="w-full bg-surface-container-lowest rounded-lg p-space-md shadow-md flex flex-col gap-space-sm text-left">
+<div class="flex items-center gap-space-sm">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary"><span class="material-symbols-outlined text-xl" style="font-variation-settings:'FILL' 1;">pets</span></div>
+<div>
+<div class="flex items-center gap-1.5"><span class="font-title-md text-title-md">Mimi</span><span class="font-label-sm text-label-sm bg-primary-fixed text-on-primary-fixed px-2 py-0.5 rounded-full">Nv. 1</span></div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Gata Curiosa • Estado: <span class="text-tertiary-container font-semibold">Radiante ✨</span></p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-space-sm pt-space-xs">
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant"><span>Afecto</span><span class="text-on-surface font-bold">98%</span></div>
+<div class="w-full h-3 bg-surface-container rounded-full overflow-hidden p-0.5"><div class="h-full bg-secondary-container rounded-full w-[98%]"></div></div>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant"><span>Ronroneo</span><span class="text-on-surface font-bold">100%</span></div>
+<div class="w-full h-3 bg-surface-container rounded-full overflow-hidden p-0.5"><div class="h-full bg-tertiary-fixed-dim rounded-full w-full"></div></div>
+</div>
+</div>
+</div>
+<div class="flex flex-col w-full gap-space-sm pt-space-xs">
+<a class="w-full py-4 px-space-md rounded-full bg-primary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center gap-space-sm shadow-lg hover:opacity-95 transition-all" href="#descargas">
+<span class="material-symbols-outlined text-2xl">download</span><span>Descargar Juego (Móvil &amp; PC)</span>
+</a>
+<button id="trailer-btn" class="w-full py-3.5 px-space-md rounded-full bg-surface-container-high font-title-md text-title-md flex items-center justify-center gap-space-sm shadow-sm transition-all">
+<span class="material-symbols-outlined text-xl text-primary">play_circle</span><span>Ver Tráiler Oficial</span>
+</button>
+</div>
+<div class="flex flex-wrap items-center justify-center gap-space-sm pt-space-xs text-on-surface-variant">
+<div class="flex items-center gap-1 font-label-sm text-label-sm bg-surface-container-low px-3 py-1.5 rounded-full"><span class="material-symbols-outlined text-sm text-primary">verified_user</span><span>Sin micropagos invasivos</span></div>
+<div class="flex items-center gap-1 font-label-sm text-label-sm bg-surface-container-low px-3 py-1.5 rounded-full"><span class="material-symbols-outlined text-sm text-secondary">view_in_ar</span><span>Físicas 3D en tiempo real</span></div>
+<div class="flex items-center gap-1 font-label-sm text-label-sm bg-surface-container-low px-3 py-1.5 rounded-full"><span class="material-symbols-outlined text-sm text-tertiary-container">touch_app</span><span>Táctil, Mando &amp; Teclado</span></div>
+</div>
+</section>
+
+<!-- 2. ¿DE QUÉ TRATA? -->
+<section class="flex flex-col gap-space-md pt-space-md" id="de-que-trata">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-primary tracking-widest uppercase">CONCEPTO &amp; MECÁNICAS</span>
+<h3 class="font-headline-lg-mobile text-headline-lg-mobile">¿De qué trata My Pets?</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Una experiencia tranquila pensada para desconectar del estrés diario, cuidando a gatitos virtuales con personalidades vivas y receptivas.</p>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-primary-fixed text-primary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-2xl">sanitizer</span></div>
+<div class="flex flex-col gap-1"><h4 class="font-title-md text-title-md">Crianza y Cuidado Táctil</h4><p class="font-body-sm text-body-sm text-on-surface-variant">Alimenta con aperitivos gourmet, desenreda su pelaje mediante caricias hápticas y prepárale camas mullidas con luz tenue.</p></div>
+</div>
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed text-on-secondary-container flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-2xl">psychology</span></div>
+<div class="flex flex-col gap-1"><h4 class="font-title-md text-title-md">Comportamiento con IA</h4><p class="font-body-sm text-body-sm text-on-surface-variant">Cada felino recuerda tus horarios de visita, aprende hábitos propios y modula maullidos orgánicos según su humor.</p></div>
+</div>
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed text-tertiary flex items-center justify-center shrink-0"><span class="material-symbols-outlined text-2xl">cottage</span></div>
+<div class="flex flex-col gap-1"><h4 class="font-title-md text-title-md">Personalización de Hogar</h4><p class="font-body-sm text-body-sm text-on-surface-variant">Diseña el hábitat definitivo con rascadores modulares, decoración de interiores y más de 80 accesorios coleccionables.</p></div>
+</div>
+</div>
+</section>
+
+<!-- 3. CARACTERÍSTICAS -->
+<section class="flex flex-col gap-space-md pt-space-sm" id="caracteristicas">
+<div class="flex flex-col gap-1">
+<span class="font-label-sm text-label-sm text-secondary tracking-widest uppercase">CARACTERÍSTICAS DESTACADAS</span>
+<h3 class="font-headline-lg-mobile text-headline-lg-mobile">Momentos mágicos cada día</h3>
+</div>
+<div class="grid grid-cols-1 gap-space-sm">
+<div class="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-2"><div class="flex items-center gap-2 text-primary"><span class="material-symbols-outlined text-2xl">spa</span><span class="font-title-md text-title-md text-on-surface">Rutinas de Cuidado Reales</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Cepillado 3D interactivo, limpieza de patitas, baño con espuma de lavanda y descanso nocturno con música lofi relajante.</p></div>
+<div class="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-2"><div class="flex items-center gap-2 text-secondary"><span class="material-symbols-outlined text-2xl">sports_esports</span><span class="font-title-md text-title-md text-on-surface">Minijuegos &amp; Recompensas</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Puntero láser dinámico, atrapa el ratón mecánico y laberintos de lana para ganar monedas y atuendos exclusivos.</p></div>
+<div class="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-2"><div class="flex items-center gap-2 text-tertiary"><span class="material-symbols-outlined text-2xl">favorite</span><span class="font-title-md text-title-md text-on-surface">Vínculo y Personalidad Dinámica</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Desde gatos tímidos hasta pequeños terremotos juguetones; tu trato directo forja su carácter a lo largo del tiempo.</p></div>
+<div class="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-2"><div class="flex items-center gap-2 text-primary-container"><span class="material-symbols-outlined text-2xl">headphones</span><span class="font-title-md text-title-md text-on-surface">Gráficos Cálidos &amp; Sonido ASMR</span></div><p class="font-body-sm text-body-sm text-on-surface-variant">Renderizado estilizado con iluminación suave de ensueño, crujidos de galletas e hipnóticos ronroneos binaurales.</p></div>
+</div>
+</section>
+
+<!-- 4. DESCARGAS -->
+<section class="flex flex-col gap-space-md pt-space-md scroll-mt-20" id="descargas">
+<div class="flex flex-col gap-1 text-center items-center">
+<span class="font-label-sm text-label-sm bg-primary text-on-primary px-3 py-1 rounded-full uppercase tracking-widest">ZONA DE DESCARGA DIRECTA</span>
+<h3 class="font-headline-lg-mobile text-headline-lg-mobile mt-1">Centro de Instalación Oficial</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant max-w-sm">Descarga segura libre de malware, verificada y firmada digitalmente para smartphones y ordenadores.</p>
+</div>
+<div class="flex flex-col gap-space-sm">
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed text-on-secondary-container flex items-center justify-center"><span class="material-symbols-outlined text-3xl">android</span></div>
+<div><h4 class="font-title-md text-title-md">Android APK Oficial</h4><p class="font-label-sm text-label-sm text-on-surface-variant">Versión <span data-version>1.0.4</span> • <span data-size="android">~380 MB</span></p></div>
+</div>
+<span class="font-label-sm text-label-sm bg-secondary-container text-on-secondary-container px-2.5 py-1 rounded-full">Android 9.0+</span>
+</div>
+<a data-download="android" class="w-full py-3 px-space-md rounded-full bg-primary text-on-primary font-headline-sm text-headline-sm flex items-center justify-center gap-2 shadow-md transition-all cursor-pointer">
+<span class="material-symbols-outlined text-xl">download_for_offline</span><span data-label>Descargar APK Directo</span>
+</a>
+</div>
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-md flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-xl bg-surface-container-highest flex items-center justify-center"><span class="material-symbols-outlined text-3xl">phone_iphone</span></div>
+<div><h4 class="font-title-md text-title-md">iOS / TestFlight &amp; App Store</h4><p class="font-label-sm text-label-sm text-on-surface-variant">Build 104 • ~420 MB</p></div>
+</div>
+<span class="font-label-sm text-label-sm bg-surface-container-highest text-on-surface-variant px-2.5 py-1 rounded-full">iOS 15.0+</span>
+</div>
+<a data-download="ios" class="w-full py-3 px-space-md rounded-full bg-surface-container-high font-headline-sm text-headline-sm flex items-center justify-center gap-2 shadow-sm transition-all cursor-pointer">
+<span class="material-symbols-outlined text-xl text-primary">arrow_outward</span><span data-label>Obtener en App Store / TestFlight</span>
+</a>
+</div>
+</div>
+<div class="flex flex-col gap-space-xs pt-space-xs">
+<span class="font-label-sm text-label-sm text-on-surface-variant px-1 font-bold">CLIENTES PARA COMPUTADORA</span>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="bg-surface-container-lowest p-space-sm rounded-lg shadow-sm flex flex-col gap-2">
+<div class="flex items-center gap-2"><span class="material-symbols-outlined text-primary text-xl">desktop_windows</span><span class="font-title-md text-title-md">Windows</span></div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Instalador .exe (<span data-size="windows">850 MB</span>)</p>
+<a data-download="windows" class="mt-auto py-2 px-3 rounded-full bg-surface-container-low text-primary font-label-md text-label-md flex items-center justify-center gap-1 hover:bg-primary-fixed transition-colors cursor-pointer"><span class="material-symbols-outlined text-base">download</span><span data-label>Bajar .EXE</span></a>
+</div>
+<div class="bg-surface-container-lowest p-space-sm rounded-lg shadow-sm flex flex-col gap-2">
+<div class="flex items-center gap-2"><span class="material-symbols-outlined text-secondary text-xl">laptop_mac</span><span class="font-title-md text-title-md">macOS</span></div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Paquete .dmg (<span data-size="mac">920 MB</span>)</p>
+<a data-download="mac" class="mt-auto py-2 px-3 rounded-full bg-surface-container-low text-secondary font-label-md text-label-md flex items-center justify-center gap-1 hover:bg-secondary-fixed transition-colors cursor-pointer"><span class="material-symbols-outlined text-base">download</span><span data-label>Bajar .DMG</span></a>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-low p-space-md rounded-lg flex flex-col gap-space-sm mt-space-xs">
+<span class="font-title-md text-title-md">Instalación en 3 sencillos pasos:</span>
+<div class="flex items-center gap-3"><div class="w-7 h-7 rounded-full bg-primary text-on-primary font-headline-sm flex items-center justify-center shrink-0">1</div><span class="font-body-sm text-body-sm">Descarga el archivo APK o instalador oficial arriba.</span></div>
+<div class="flex items-center gap-3"><div class="w-7 h-7 rounded-full bg-primary text-on-primary font-headline-sm flex items-center justify-center shrink-0">2</div><span class="font-body-sm text-body-sm">Concede permisos de instalación de origen o ejecuta el asistente.</span></div>
+<div class="flex items-center gap-3"><div class="w-7 h-7 rounded-full bg-primary text-on-primary font-headline-sm flex items-center justify-center shrink-0">3</div><span class="font-body-sm text-body-sm">¡Abre la app, nombra a tu gatito y empieza a jugar!</span></div>
+</div>
+</section>
+
+<!-- 5. REQUISITOS -->
+<section class="flex flex-col gap-space-sm pt-space-xs" id="requisitos">
+<div class="flex items-center justify-between"><h3 class="font-headline-sm text-headline-sm">Requisitos del Sistema</h3><span class="material-symbols-outlined text-primary">memory</span></div>
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col gap-2">
+<div class="flex items-center gap-2 text-primary"><span class="material-symbols-outlined">smartphone</span><span class="font-title-md text-title-md text-on-surface">Requisitos Móvil</span></div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div class="bg-surface-container-low p-2 rounded-md"><p class="font-label-sm text-label-sm text-on-surface-variant">Chip / CPU</p><p class="font-body-sm text-body-sm font-semibold">Snapdragon 680 / A12</p></div>
+<div class="bg-surface-container-low p-2 rounded-md"><p class="font-label-sm text-label-sm text-on-surface-variant">Memoria RAM</p><p class="font-body-sm text-body-sm font-semibold">3 GB o superior</p></div>
+<div class="bg-surface-container-low p-2 rounded-md col-span-2"><p class="font-label-sm text-label-sm text-on-surface-variant">Almacenamiento Libre</p><p class="font-body-sm text-body-sm font-semibold">1.2 GB recomendado</p></div>
+</div>
+</div>
+<div class="bg-surface-container-lowest p-space-md rounded-lg shadow-sm flex flex-col gap-2">
+<div class="flex items-center gap-2 text-secondary"><span class="material-symbols-outlined">computer</span><span class="font-title-md text-title-md text-on-surface">Requisitos PC</span></div>
+<div class="grid grid-cols-2 gap-2 pt-1">
+<div class="bg-surface-container-low p-2 rounded-md"><p class="font-label-sm text-label-sm text-on-surface-variant">Sistema Operativo</p><p class="font-body-sm text-body-sm font-semibold">Windows 10/11 / macOS 12</p></div>
+<div class="bg-surface-container-low p-2 rounded-md"><p class="font-label-sm text-label-sm text-on-surface-variant">Tarjeta Gráfica</p><p class="font-body-sm text-body-sm font-semibold">GTX 960 / Apple M1</p></div>
+<div class="bg-surface-container-low p-2 rounded-md col-span-2"><p class="font-label-sm text-label-sm text-on-surface-variant">Memoria &amp; Espacio</p><p class="font-body-sm text-body-sm font-semibold">8 GB RAM • 2 GB SSD</p></div>
+</div>
+</div>
+</section>
+
+<!-- 6. CTA FINAL -->
+<section class="bg-primary-container text-on-primary-container p-space-lg rounded-xl shadow-xl flex flex-col items-center text-center gap-space-md mt-space-sm relative overflow-hidden">
+<div class="absolute -right-6 -bottom-6 w-32 h-32 rounded-full bg-surface-container-lowest/10 pointer-events-none"></div>
+<div class="absolute -left-6 -top-6 w-24 h-24 rounded-full bg-surface-container-lowest/10 pointer-events-none"></div>
+<div class="w-14 h-14 rounded-full bg-surface-container-lowest text-primary flex items-center justify-center shadow-md"><span class="material-symbols-outlined text-3xl" style="font-variation-settings:'FILL' 1;">pets</span></div>
+<div class="flex flex-col gap-space-xs z-10">
+<h3 class="font-headline-lg-mobile text-headline-lg-mobile">Lleva a tu nuevo mejor amigo siempre contigo</h3>
+<p class="font-body-md text-body-md opacity-90 max-w-sm">En tu bolsillo o en tu PC, comparte cada tarde con un compañero que siempre se alegra de verte.</p>
+</div>
+<a class="z-10 w-full py-4 px-space-md rounded-full bg-surface-container-lowest text-primary font-headline-sm text-headline-sm shadow-lg flex items-center justify-center gap-space-sm transition-all hover:bg-surface-container-low" href="#descargas">
+<span class="material-symbols-outlined text-2xl" style="font-variation-settings:'FILL' 1;">favorite</span><span>Instalar My Pets Ahora</span>
+</a>
+<p class="font-label-sm text-label-sm opacity-80 z-10">Actualización v<span data-version>1.0.4</span> • Descarga directa gratuita</p>
+</section>
+</div>
+</main>
+
+<!-- Modal del tráiler -->
+<div id="trailer-modal" class="hidden fixed inset-0 z-[60] bg-black/70 flex items-center justify-center p-4">
+<div class="relative w-full max-w-3xl aspect-video bg-black rounded-lg overflow-hidden">
+<button id="trailer-close" aria-label="Cerrar" class="absolute top-2 right-2 z-10 w-10 h-10 rounded-full bg-white/90 flex items-center justify-center"><span class="material-symbols-outlined">close</span></button>
+<iframe id="trailer-frame" class="w-full h-full" allow="autoplay; encrypted-media; fullscreen" allowfullscreen></iframe>
+</div>
+</div>
+
+<script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "version": "1.0.4",
+  "github_repo": "JADIEL-07/My-Pets",
+  "trailer_url": "",
+  "downloads": {
+    "android": { "url": "", "size": "~380 MB", "min": "Android 9.0+" },
+    "windows": { "url": "", "size": "850 MB" },
+    "mac": { "url": "", "size": "920 MB" },
+    "ios": { "url": "" }
+  }
+}
