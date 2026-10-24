@@ -1,0 +1,76 @@
+extends Node3D
+## Escena principal: muestra una sala a la vez y permite cambiar
+## con la barra inferior, las flechas o deslizando el dedo (estilo Talking Tom).
+
+const ROOM_SCENES := [
+	preload("res://scenes/world/rooms/kitchen.tscn"),
+	preload("res://scenes/world/rooms/bathroom.tscn"),
+	preload("res://scenes/world/rooms/bedroom.tscn"),
+	preload("res://scenes/world/rooms/playroom.tscn"),
+]
+const SWIPE_MIN := 120.0
+
+var rooms: Array[Room] = []
+var current := 0
+var swipe_start := Vector2.ZERO
+
+@onready var title_label: Label = $UI/Title
+@onready var action_button: Button = $UI/ActionButton
+@onready var tab_bar: HBoxContainer = $UI/TabBar
+
+
+func _ready() -> void:
+	for scene in ROOM_SCENES:
+		var room: Room = scene.instantiate()
+		$Rooms.add_child(room)
+		room.visible = false
+		rooms.append(room)
+
+		var tab := Button.new()
+		tab.text = room.room_name
+		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tab.custom_minimum_size.y = 110
+		tab.pressed.connect(go_to_room.bind(rooms.size() - 1))
+		tab_bar.add_child(tab)
+
+	$UI/PrevButton.pressed.connect(func(): go_to_room(wrapi(current - 1, 0, rooms.size())))
+	$UI/NextButton.pressed.connect(func(): go_to_room(wrapi(current + 1, 0, rooms.size())))
+	action_button.pressed.connect(_on_action_pressed)
+	go_to_room(0)
+
+
+func go_to_room(index: int) -> void:
+	rooms[current].on_exit()
+	rooms[current].visible = false
+	current = index
+	rooms[current].visible = true
+	rooms[current].on_enter()
+	title_label.text = rooms[current].room_name
+
+	for i in tab_bar.get_child_count():
+		(tab_bar.get_child(i) as Button).disabled = i == current
+
+	# Botón de acción contextual de cada sala.
+	match rooms[current].room_name:
+		"Cocina": action_button.text = "Alimentar"
+		"Baño": action_button.text = "Bañar"
+		"Dormitorio": action_button.text = "Luz"
+		"Juegos": action_button.text = "Jugar"
+
+
+func _on_action_pressed() -> void:
+	var room := rooms[current]
+	if room.has_method("toggle_lights"):
+		room.toggle_lights()
+	# TODO: conectar con las estadísticas de la mascota (hambre, higiene, energía, diversión).
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			swipe_start = event.position
+		else:
+			var dx: float = event.position.x - swipe_start.x
+			if absf(dx) > SWIPE_MIN:
+				var step := -1 if dx > 0 else 1
+				go_to_room(wrapi(current + step, 0, rooms.size()))
