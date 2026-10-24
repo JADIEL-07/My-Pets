@@ -1,0 +1,16 @@
+# Godot
+.godot/
+*.import.tmp
+export_presets.cfg
+android/build/
+*.apk
+*.aab
+*.keystore
+
+# Blender backups
+*.blend1
+*.blend2
+
+# OS
+.DS_Store
+Thumbs.db
