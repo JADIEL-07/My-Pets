@@ -80,7 +80,7 @@ function setupTrailer(url) {
     frame.src = "";
     modal.classList.add("hidden");
   };
-  document.getElementById("trailer-close").addEventListener("click", close);
+  document.querySelectorAll("[data-trailer-close]").forEach((b) => b.addEventListener("click", close));
   modal.addEventListener("click", (e) => e.target === modal && close());
 }
 
