@@ -1,6 +1,9 @@
 // Conecta los botones de descarga con los instaladores reales.
 // 1) Lee config.json (valores manuales).
-// 2) Consulta el último Release de GitHub y usa sus archivos (.apk, .exe, .dmg).
+// 2) Busca instaladores en /downloads/ del propio servidor (volumen de Docker).
+//    El archivo más reciente de cada tipo gana; la versión sale del nombre,
+//    p. ej. MyPets-1.0.5.apk.
+// 3) Si config.json tiene github_repo (repo público), usa su último Release.
 // Las plataformas sin instalador quedan como "Próximamente".
 
 const EXTENSIONS = { android: ".apk", windows: ".exe", mac: ".dmg" };
@@ -25,6 +28,31 @@ async function loadLatestRelease(repo) {
     return res.ok ? await res.json() : null;
   } catch {
     return null;
+  }
+}
+
+async function loadServerFiles() {
+  try {
+    const res = await fetch("downloads/", { cache: "no-store" });
+    return res.ok ? await res.json() : [];
+  } catch {
+    return [];
+  }
+}
+
+function applyServerFiles(config, files) {
+  for (const [platform, ext] of Object.entries(EXTENSIONS)) {
+    const file = files
+      .filter((f) => f.type === "file" && f.name.toLowerCase().endsWith(ext))
+      .sort((a, b) => new Date(b.mtime) - new Date(a.mtime))[0];
+    if (!file) continue;
+    config.downloads[platform] = {
+      ...config.downloads[platform],
+      url: "downloads/" + encodeURIComponent(file.name),
+      size: formatSize(file.size),
+    };
+    const version = file.name.match(/(\d+\.\d+(?:\.\d+)?)/);
+    if (version && platform === "android") config.version = version[1];
   }
 }
 
@@ -94,6 +122,7 @@ document.querySelectorAll('button, a[href^="#"], a[data-download]').forEach((btn
 
 (async () => {
   const config = await loadConfig();
+  applyServerFiles(config, await loadServerFiles());
   applyRelease(config, await loadLatestRelease(config.github_repo));
   render(config);
   setupTrailer(config.trailer_url);

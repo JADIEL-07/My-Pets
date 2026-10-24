@@ -5,3 +5,9 @@ services:
     restart: unless-stopped
     expose:
       - "80"
+    volumes:
+      # Aquí van los instaladores (.apk, .exe, .dmg). Persisten entre despliegues.
+      - downloads:/usr/share/nginx/html/downloads
+
+volumes:
+  downloads:
