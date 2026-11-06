@@ -562,7 +562,7 @@ def tail_wave(rig, frames, period, amp_base, amp_tip, phase=0.9, lift=0.0, step=
 
 def anim_idle(rig):
     # Cola: vaivén lento y elegante, en forma de "S"
-    tail_wave(rig, 96, 96, 0.01, 0.05, phase=0.5)
+    tail_wave(rig, 96, 96, 0.003, 0.015, phase=0.5)
     # Orejas: pequeños movimientos independientes
     key(rig, "Ear.R", "rotation_euler", [(1, (0, 0, 0)), (44, (0, 0, 0)), (46, (0.18, 0, 0)), (50, (0, 0, 0)), (97, (0, 0, 0))])
     key(rig, "Ear.L", "rotation_euler", [(1, (0, 0, 0)), (78, (0, 0, 0)), (80, (0.12, 0, 0)), (85, (0, 0, 0)), (97, (0, 0, 0))])
@@ -577,7 +577,7 @@ def anim_blink(rig):
 
 def anim_happy(rig):
     # Cola agitada rápido, orejas alertas y ojos entrecerrados de felicidad
-    tail_wave(rig, 36, 18, 0.03, 0.12, phase=0.4, step=1)
+    tail_wave(rig, 36, 18, 0.01, 0.04, phase=0.4, step=1)
     for eye in ("Eye.L", "Eye.R"):
         key(rig, eye, "scale", [(1, (1, 1, 1)), (8, (1, 0.35, 1)), (28, (1, 0.35, 1)), (37, (1, 1, 1))])
     for ear in ("Ear.L", "Ear.R"):
@@ -596,7 +596,7 @@ def anim_sleep(rig):
         keys = []
         for f in range(1, 122, 4):
             t = 2 * math.pi * (f - 1) / 120 - i * 0.8
-            keys.append((f, (down, 0, 0.04 * i / (n - 1) * math.sin(t))))
+            keys.append((f, (down, 0, 0.012 * i / (n - 1) * math.sin(t))))
         key(rig, bone, "rotation_euler", keys)
 
 

@@ -1,8 +1,8 @@
 class_name Pet
 extends Node3D
 ## Mascota principal: reproduce las animaciones del modelo de Blender
-## (Idle, Blink, Happy, Sleep), se puede girar 360° arrastrando el dedo
-## y tiene físicas secundarias (cola y orejas con resortes).
+## (Idle, Blink, Happy, Sleep), se puede girar 360° arrastrando el dedo.
+## La cabeza y el cuerpo son rígidos; la cola apenas se mueve.
 
 const LOOPING := ["Idle", "Sleep"]
 
@@ -19,12 +19,10 @@ const HIT_CENTER := Vector3(0, 0.38, 0)
 
 var sleeping := false
 var anim: AnimationPlayer
-var springs: SpringBoneSimulator3D
 
 var _spin_velocity := 0.0
 var _dragging := false
 var _idle_time := 0.0
-var _flick := Vector3.ZERO  # impulso temporal sobre la cola
 
 
 func _ready() -> void:
@@ -33,7 +31,6 @@ func _ready() -> void:
 		if anim.has_animation(anim_name):
 			anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 	anim.play("Idle")
-	_setup_springs()
 	_setup_hitbox()
 
 
@@ -48,13 +45,6 @@ func _process(delta: float) -> void:
 		# Después de un rato vuelve a mirar a la cámara
 		if _idle_time > RETURN_DELAY and absf(_spin_velocity) < 0.05:
 			rotation.y = lerp_angle(rotation.y, 0.0, RETURN_SPEED * delta)
-
-	# Al girar, la cola y las orejas se van hacia afuera por la fuerza centrífuga
-	if springs:
-		var side := global_basis.x.normalized()
-		var centrifugal := side * clampf(-_spin_velocity * 0.05, -0.4, 0.4)
-		_flick = _flick.move_toward(Vector3.ZERO, 12.0 * delta)
-		springs.external_force = centrifugal + _flick
 
 
 # ----------------------------------------------------------------------------
@@ -90,7 +80,6 @@ func end_drag() -> void:
 
 ## Toque sin arrastrar: rebote elástico y reacción alegre.
 func poke() -> void:
-	_flick_tail()
 	if sleeping:
 		anim.play("Blink", 0.1)  # medio despierta
 		await anim.animation_finished
@@ -118,48 +107,6 @@ func set_sleeping(value: bool) -> void:
 # ----------------------------------------------------------------------------
 # Físicas y configuración
 # ----------------------------------------------------------------------------
-## Al tocarla, la cola da un latigazo hacia un lado (impulso físico).
-func _flick_tail() -> void:
-	_flick = global_basis.x.normalized() * (0.4 if randf() < 0.5 else -0.4)
-
-
-## Cola con resortes: sigue la animación, con un poco de inercia y rebote.
-## La cabeza, las orejas y el cuerpo NO tienen resortes.
-func _setup_springs() -> void:
-	var skeleton: Skeleton3D = find_child("Skeleton3D", true, false)
-	springs = SpringBoneSimulator3D.new()
-	springs.name = "Springs"
-	skeleton.add_child(springs)
-	springs.setting_count = 1
-
-	# Cola (6 huesos): firme en la base y cada vez más suelta hacia la punta,
-	# para que el movimiento se propague como un látigo suave.
-	_spring(0, "Tail.1", "Tail.6", 7.0, 0.6, 0.0)
-	springs.set_stiffness_damping_curve(0, _curve(1.0, 0.3))
-	springs.set_drag_damping_curve(0, _curve(1.0, 0.7))
-	springs.set_gravity_damping_curve(0, _curve(0.2, 1.0))  # solo la punta cede un poco al peso
-
-
-func _spring(i: int, root_bone: String, end_bone: String, stiffness: float, drag_amount: float, gravity: float) -> void:
-	springs.set_root_bone_name(i, root_bone)
-	springs.set_end_bone_name(i, end_bone)
-	springs.set_extend_end_bone(i, true)
-	springs.set_end_bone_length(i, 0.06)
-	springs.set_stiffness(i, stiffness)
-	springs.set_drag(i, drag_amount)
-	springs.set_gravity(i, gravity)
-	springs.set_radius(i, 0.02)
-
-
-## Curva lineal de 'from' (base de la cadena) a 'to' (punta).
-func _curve(from: float, to: float) -> Curve:
-	var c := Curve.new()
-	c.max_value = maxf(1.0, maxf(from, to))
-	c.add_point(Vector2(0, from))
-	c.add_point(Vector2(1, to))
-	return c
-
-
 ## Caja invisible para detectar toques y arrastres sobre la mascota.
 func _setup_hitbox() -> void:
 	var area := Area3D.new()
