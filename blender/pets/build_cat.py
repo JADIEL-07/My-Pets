@@ -65,17 +65,26 @@ def cone(name, loc, r1, depth, rot):
     return obj
 
 
+# Puntos de la cola (base -> punta). La malla y los huesos usan los mismos,
+# así cada hueso dobla exactamente su tramo de cola.
+TAIL_PTS = [
+    (0, 0.24, 0.30), (0, 0.33, 0.35), (0, 0.40, 0.43), (0, 0.44, 0.53),
+    (0, 0.43, 0.62), (-0.015, 0.39, 0.69), (-0.04, 0.32, 0.72),
+]
+TAIL_RADII = [1.0, 0.97, 1.0, 1.05, 1.12, 1.15, 0.9]  # esponjosa cerca de la punta
+TAIL_BONES = [f"Tail.{i + 1}" for i in range(len(TAIL_PTS) - 1)]
+
+
 def tail(name):
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions = "3D"
     spline = curve.splines.new("BEZIER")
-    pts = [(0, 0.24, 0.30), (0, 0.38, 0.38), (0, 0.44, 0.56), (-0.01, 0.40, 0.68), (-0.04, 0.32, 0.72)]
+    pts = TAIL_PTS
     spline.bezier_points.add(len(pts) - 1)
     for bp, p in zip(spline.bezier_points, pts):
         bp.co = p
         bp.handle_left_type = bp.handle_right_type = "AUTO"
-    radii = [1.0, 1.0, 1.05, 1.15, 0.9]  # cola esponjosa, más gruesa cerca de la punta
-    for bp, r in zip(spline.bezier_points, radii):
+    for bp, r in zip(spline.bezier_points, TAIL_RADII):
         bp.radius = r
     curve.bevel_depth = 0.034
     curve.bevel_resolution = 4
@@ -440,11 +449,9 @@ BONES = [
     ("Ear.R", (0.10, -0.27, 0.62), (0.13, -0.27, 0.72), "Head"),
     ("Eye.L", (-0.068, -0.41, 0.551), (-0.068, -0.41, 0.561), "Head"),
     ("Eye.R", (0.068, -0.41, 0.551), (0.068, -0.41, 0.561), "Head"),
-    ("Tail.1", (0, 0.24, 0.30), (0, 0.40, 0.40), "Hips"),
-    ("Tail.2", (0, 0.40, 0.40), (0, 0.44, 0.56), "Tail.1"),
-    ("Tail.3", (0, 0.44, 0.56), (-0.01, 0.40, 0.68), "Tail.2"),
-    ("Tail.4", (-0.01, 0.40, 0.68), (-0.04, 0.32, 0.73), "Tail.3"),
 ]
+for i, bone in enumerate(TAIL_BONES):
+    BONES.append((bone, TAIL_PTS[i], TAIL_PTS[i + 1], TAIL_BONES[i - 1] if i else "Hips"))
 for side, sx in (("L", -1), ("R", 1)):
     for name, y, parent in (("Front", -0.14, "Spine"), ("Back", 0.22, "Hips")):
         BONES.append((f"{name}Leg.{side}", (sx * 0.085, y, 0.25), (sx * 0.085, y, 0.12), parent))
@@ -479,6 +486,7 @@ def skin(body, face_parts, rig):
     ):
         print("Pesos automáticos fallaron; usando envolventes.")
         bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
+    rigid_head_weights(body)
     # Ojos (hueso propio para parpadear), nariz y bigotes (cabeza)
     for bone, objs in face_parts.items():
         for p in objs:
@@ -491,6 +499,30 @@ def skin(body, face_parts, rig):
             bpy.ops.object.mode_set(mode="OBJECT")
             p.select_set(True)
             bpy.ops.object.parent_set(type="BONE", keep_transform=True)
+
+
+def rigid_head_weights(body):
+    """Los pesos automáticos reparten la cabeza entre cuello y columna, y eso la
+    deforma como gelatina. Aquí la cabeza queda 100% en el hueso Head (con una
+    transición corta en el cuello) y cada oreja 100% en su hueso."""
+    groups = {g.name: g for g in body.vertex_groups}
+    for name in ("Head", "Ear.L", "Ear.R"):
+        if name not in groups:
+            groups[name] = body.vertex_groups.new(name=name)
+
+    def take_over(v, target, amount):
+        if amount <= 0:
+            return
+        for g in v.groups:
+            g.weight *= 1.0 - amount
+        groups[target].add([v.index], amount, "ADD")
+
+    for v in body.data.vertices:
+        p = body.matrix_world @ v.co
+        head = smoothstep(0.37, 0.43, p.z) * smoothstep(-0.12, -0.18, p.y)
+        take_over(v, "Head", head)
+        ear = smoothstep(0.605, 0.635, p.z) * smoothstep(0.045, 0.07, abs(p.x)) * smoothstep(-0.18, -0.22, p.y)
+        take_over(v, "Ear.L" if p.x < 0 else "Ear.R", ear)
 
 
 # ----------------------------------------------------------------------------
@@ -510,19 +542,30 @@ def blink(rig, start):
         key(rig, eye, "scale", [(start, (1, 1, 1)), (start + 2, (1, 0.1, 1)), (start + 4, (1, 1, 1))])
 
 
+def tail_wave(rig, frames, period, amp_base, amp_tip, phase=0.9, lift=0.0, step=2):
+    """Onda que viaja de la base a la punta de la cola: cada hueso repite el
+    movimiento del anterior con retraso, y la punta se mueve más que la base."""
+    n = len(TAIL_BONES)
+    for i, bone in enumerate(TAIL_BONES):
+        amp = amp_base + (amp_tip - amp_base) * i / (n - 1)
+        keys = []
+        for f in range(1, frames + 1, step):
+            t = 2 * math.pi * (f - 1) / period - i * phase
+            keys.append((f, (lift * math.sin(t * 0.5 + i), 0, amp * math.sin(t))))
+        # Último cuadro igual al primero para que el bucle no salte
+        keys.append((frames + 1, keys[0][1]))
+        key(rig, bone, "rotation_euler", keys)
+
+
 def anim_idle(rig):
-    # Respiración suave
-    key(rig, "Spine", "scale", [(1, (1, 1, 1)), (36, (1.035, 1, 1.035)), (72, (1, 1, 1))])
-    # Cola que se mece de lado a lado
-    key(rig, "Tail.1", "rotation_euler", [(1, (0, 0, -0.12)), (36, (0, 0, 0.12)), (72, (0, 0, -0.12))])
-    key(rig, "Tail.3", "rotation_euler", [(1, (0, 0, 0.2)), (36, (0, 0, -0.2)), (72, (0, 0, 0.2))])
-    # Ladea un poco la cabeza, como en la referencia
-    key(rig, "Head", "rotation_euler", [(1, (0, 0, 0.06)), (36, (0, 0, 0.12)), (72, (0, 0, 0.06))])
-    # Movimiento de oreja y parpadeo
-    key(rig, "Ear.R", "rotation_euler", [(44, (0, 0, 0)), (46, (0.35, 0, 0)), (50, (0, 0, 0))])
+    # Cola: vaivén lento y elegante, en forma de "S"
+    tail_wave(rig, 96, 96, 0.05, 0.22, phase=0.7, lift=0.04)
+    # Orejas: pequeños movimientos independientes
+    key(rig, "Ear.R", "rotation_euler", [(1, (0, 0, 0)), (44, (0, 0, 0)), (46, (0.35, 0, 0)), (50, (0, 0, 0)), (97, (0, 0, 0))])
+    key(rig, "Ear.L", "rotation_euler", [(1, (0, 0, 0)), (78, (0, 0, 0)), (80, (0.25, 0, -0.1)), (85, (0, 0, 0)), (97, (0, 0, 0))])
     for eye in ("Eye.L", "Eye.R"):
-        key(rig, eye, "scale", [(1, (1, 1, 1)), (72, (1, 1, 1))])
-    blink(rig, 58)
+        key(rig, eye, "scale", [(1, (1, 1, 1)), (97, (1, 1, 1))])
+    blink(rig, 60)
 
 
 def anim_blink(rig):
@@ -530,28 +573,28 @@ def anim_blink(rig):
 
 
 def anim_happy(rig):
-    # Saltito, cola agitada, cabeza ladeada y ojos entrecerrados de felicidad
-    key(rig, "Root", "location", [(1, (0, 0, 0)), (8, (0, 0, 0)), (13, (0, 0.05, 0)), (18, (0, 0, 0)), (36, (0, 0, 0))])
-    wag = [(f, (0, 0, 0.45 if i % 2 else -0.45)) for i, f in enumerate(range(1, 37, 5))]
-    key(rig, "Tail.2", "rotation_euler", wag)
-    key(rig, "Head", "rotation_euler", [(1, (0, 0, 0)), (10, (0, 0, 0.25)), (28, (0, 0, 0.25)), (36, (0, 0, 0))])
+    # Cola agitada rápido, orejas alertas y ojos entrecerrados de felicidad
+    tail_wave(rig, 36, 12, 0.15, 0.5, phase=0.6, step=1)
     for eye in ("Eye.L", "Eye.R"):
-        key(rig, eye, "scale", [(1, (1, 1, 1)), (8, (1, 0.35, 1)), (28, (1, 0.35, 1)), (36, (1, 1, 1))])
+        key(rig, eye, "scale", [(1, (1, 1, 1)), (8, (1, 0.35, 1)), (28, (1, 0.35, 1)), (37, (1, 1, 1))])
     for ear in ("Ear.L", "Ear.R"):
-        key(rig, ear, "rotation_euler", [(1, (0, 0, 0)), (10, (0.25, 0, 0)), (28, (0.25, 0, 0)), (36, (0, 0, 0))])
+        key(rig, ear, "rotation_euler", [(1, (0, 0, 0)), (10, (0.25, 0, 0)), (28, (0.25, 0, 0)), (37, (0, 0, 0))])
 
 
 def anim_sleep(rig):
-    # Cabeza caída, ojos cerrados, cola baja y respiración lenta
-    key(rig, "Neck", "rotation_euler", [(1, (0.45, 0, 0)), (96, (0.45, 0, 0))])
-    key(rig, "Head", "rotation_euler", [(1, (0.3, 0, 0.1)), (48, (0.35, 0, 0.1)), (96, (0.3, 0, 0.1))])
-    key(rig, "Tail.1", "rotation_euler", [(1, (-0.9, 0, 0)), (96, (-0.9, 0, 0))])
-    key(rig, "Tail.2", "rotation_euler", [(1, (-0.6, 0, 0)), (96, (-0.6, 0, 0))])
-    key(rig, "Spine", "scale", [(1, (1, 1, 1)), (48, (1.05, 1, 1.05)), (96, (1, 1, 1))])
+    # Ojos cerrados, orejas relajadas y la cola baja con la punta moviéndose despacio
     for eye in ("Eye.L", "Eye.R"):
-        key(rig, eye, "scale", [(1, (1, 0.08, 1)), (96, (1, 0.08, 1))])
+        key(rig, eye, "scale", [(1, (1, 0.08, 1)), (121, (1, 0.08, 1))])
     for ear in ("Ear.L", "Ear.R"):
-        key(rig, ear, "rotation_euler", [(1, (-0.3, 0, 0)), (96, (-0.3, 0, 0))])
+        key(rig, ear, "rotation_euler", [(1, (-0.3, 0, 0)), (121, (-0.3, 0, 0))])
+    n = len(TAIL_BONES)
+    for i, bone in enumerate(TAIL_BONES):
+        down = -0.55 if i < 2 else -0.2  # la base baja la cola, el resto la enrosca
+        keys = []
+        for f in range(1, 122, 4):
+            t = 2 * math.pi * (f - 1) / 120 - i * 0.8
+            keys.append((f, (down, 0, 0.12 * i / (n - 1) * math.sin(t))))
+        key(rig, bone, "rotation_euler", keys)
 
 
 ANIMATIONS = {"Idle": anim_idle, "Blink": anim_blink, "Happy": anim_happy, "Sleep": anim_sleep}

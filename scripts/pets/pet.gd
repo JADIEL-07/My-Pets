@@ -24,12 +24,10 @@ var springs: SpringBoneSimulator3D
 var _spin_velocity := 0.0
 var _dragging := false
 var _idle_time := 0.0
-var _base_scale: Vector3
-var _bounce: Tween
+var _flick := Vector3.ZERO  # impulso temporal sobre la cola
 
 
 func _ready() -> void:
-	_base_scale = scale
 	anim = find_child("AnimationPlayer", true, false)
 	for anim_name in LOOPING:
 		if anim.has_animation(anim_name):
@@ -54,7 +52,9 @@ func _process(delta: float) -> void:
 	# Al girar, la cola y las orejas se van hacia afuera por la fuerza centrífuga
 	if springs:
 		var side := global_basis.x.normalized()
-		springs.external_force = side * clampf(-_spin_velocity * 0.4, -3.0, 3.0)
+		var centrifugal := side * clampf(-_spin_velocity * 0.35, -2.5, 2.5)
+		_flick = _flick.move_toward(Vector3.ZERO, 12.0 * delta)
+		springs.external_force = centrifugal + _flick
 
 
 # ----------------------------------------------------------------------------
@@ -90,7 +90,7 @@ func end_drag() -> void:
 
 ## Toque sin arrastrar: rebote elástico y reacción alegre.
 func poke() -> void:
-	_squash()
+	_flick_tail()
 	if sleeping:
 		anim.play("Blink", 0.1)  # medio despierta
 		await anim.animation_finished
@@ -118,42 +118,50 @@ func set_sleeping(value: bool) -> void:
 # ----------------------------------------------------------------------------
 # Físicas y configuración
 # ----------------------------------------------------------------------------
-## Squash & stretch: se aplasta y rebota como gelatina.
-func _squash() -> void:
-	if _bounce:
-		_bounce.kill()
-	var squash := _base_scale * Vector3(1.12, 0.85, 1.12)
-	var stretch := _base_scale * Vector3(0.95, 1.08, 0.95)
-	_bounce = create_tween().set_trans(Tween.TRANS_SINE)
-	_bounce.tween_property(self, "scale", squash, 0.08)
-	_bounce.tween_property(self, "scale", stretch, 0.12)
-	_bounce.set_trans(Tween.TRANS_ELASTIC).set_ease(Tween.EASE_OUT)
-	_bounce.tween_property(self, "scale", _base_scale, 0.5)
+## Al tocarla, la cola da un latigazo hacia un lado (impulso físico).
+func _flick_tail() -> void:
+	_flick = global_basis.x.normalized() * (2.5 if randf() < 0.5 else -2.5)
 
 
-## Cola y orejas con resortes: siguen la animación pero con rebote e inercia.
+## Cola y orejas con resortes: siguen la animación, pero con inercia, retraso
+## y rebote. La cabeza y el cuerpo NO tienen resortes: son rígidos.
 func _setup_springs() -> void:
 	var skeleton: Skeleton3D = find_child("Skeleton3D", true, false)
 	springs = SpringBoneSimulator3D.new()
 	springs.name = "Springs"
 	skeleton.add_child(springs)
 	springs.setting_count = 3
-	# Cola: cadena completa, flexible
-	_spring(0, "Tail.1", "Tail.4", 1.2, 0.35, 0.02)
-	# Orejas: un solo hueso cada una, más rígidas
-	_spring(1, "Ear.L", "Ear.L", 3.5, 0.5, 0.0)
-	_spring(2, "Ear.R", "Ear.R", 3.5, 0.5, 0.0)
+
+	# Cola (6 huesos): firme en la base y cada vez más suelta hacia la punta,
+	# para que el movimiento se propague como un látigo suave.
+	_spring(0, "Tail.1", "Tail.6", 2.0, 0.2, 0.04)
+	springs.set_stiffness_damping_curve(0, _curve(1.0, 0.3))
+	springs.set_drag_damping_curve(0, _curve(1.0, 0.7))
+	springs.set_gravity_damping_curve(0, _curve(0.2, 1.0))  # solo la punta cede un poco al peso
+
+	# Orejas: un hueso cada una, rígidas pero con un pequeño rebote
+	_spring(1, "Ear.L", "Ear.L", 5.0, 0.55, 0.0)
+	_spring(2, "Ear.R", "Ear.R", 5.0, 0.55, 0.0)
 
 
 func _spring(i: int, root_bone: String, end_bone: String, stiffness: float, drag_amount: float, gravity: float) -> void:
 	springs.set_root_bone_name(i, root_bone)
 	springs.set_end_bone_name(i, end_bone)
 	springs.set_extend_end_bone(i, true)
-	springs.set_end_bone_length(i, 0.08)
+	springs.set_end_bone_length(i, 0.06)
 	springs.set_stiffness(i, stiffness)
 	springs.set_drag(i, drag_amount)
 	springs.set_gravity(i, gravity)
 	springs.set_radius(i, 0.02)
+
+
+## Curva lineal de 'from' (base de la cadena) a 'to' (punta).
+func _curve(from: float, to: float) -> Curve:
+	var c := Curve.new()
+	c.max_value = maxf(1.0, maxf(from, to))
+	c.add_point(Vector2(0, from))
+	c.add_point(Vector2(1, to))
+	return c
 
 
 ## Caja invisible para detectar toques y arrastres sobre la mascota.
