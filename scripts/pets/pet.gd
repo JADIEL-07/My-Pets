@@ -30,7 +30,6 @@ var _bounce: Tween
 
 func _ready() -> void:
 	_base_scale = scale
-	_enable_fur_colors(self)
 	anim = find_child("AnimationPlayer", true, false)
 	for anim_name in LOOPING:
 		if anim.has_animation(anim_name):
@@ -168,15 +167,3 @@ func _setup_hitbox() -> void:
 	shape.position = HIT_CENTER
 	area.add_child(shape)
 	add_child(area)
-
-
-## El pelaje viene pintado en colores de vértice (COLOR_0) desde Blender,
-## pero el importador de Godot no los activa en el material.
-func _enable_fur_colors(node: Node) -> void:
-	if node is MeshInstance3D:
-		for i in node.mesh.get_surface_count():
-			var mat := node.mesh.surface_get_material(i) as StandardMaterial3D
-			if mat and mat.resource_name == "Fur":
-				mat.vertex_color_use_as_albedo = true
-	for child in node.get_children():
-		_enable_fur_colors(child)

@@ -16,13 +16,15 @@ import os
 import sys
 
 import bpy
-from mathutils import Vector
+from mathutils import Vector, noise
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 BLEND_OUT = os.path.join(HERE, "cat.blend")
 GLB_OUT = os.path.join(ROOT, "assets", "models", "pets", "cat.glb")
 PREVIEW_OUT = os.path.join(HERE, "cat_preview.png")
+TEXTURES_DIR = os.path.join(ROOT, "assets", "textures", "pets")
+TEXTURE_SIZE = 2048  # resolución del pelaje horneado
 
 TARGET_FACES = 14000  # detalle medio, sigue siendo ligero para celular
 
@@ -211,6 +213,12 @@ def build_body():
     smooth.use_only_smooth = True
     bpy.ops.object.modifier_apply(modifier=smooth.name)
 
+    # Copia densa (cientos de miles de caras) para pintar y hornear el pelaje
+    hi = body.copy()
+    hi.data = body.data.copy()
+    hi.name = "CatBodyHigh"
+    bpy.context.collection.objects.link(hi)
+
     # Reducir a low-poly
     dec = body.modifiers.new("Decimate", "DECIMATE")
     # Decimate cuenta triángulos; el remesh deja quads (2 triángulos cada uno)
@@ -219,7 +227,7 @@ def build_body():
     body.data.name = "CatBody"
     body.data.validate()
     bpy.ops.object.shade_smooth()
-    return body
+    return body, hi
 
 
 def fur_color(p):
@@ -238,7 +246,9 @@ def fur_color(p):
         stripe = math.sin(z * 70)
     else:  # torso: rayas verticales onduladas
         stripe = math.sin(y * 48 + math.sin(z * 16) * 1.8 + ax * 8)
-    dark = smoothstep(0.15, 0.6, stripe) * 0.92
+    # Borde irregular, como mechones de pelo, y rayas nítidas
+    stripe += noise.noise(Vector((x, y, z)) * 55.0) * 0.35
+    dark = smoothstep(0.28, 0.48, stripe) * 0.92
     base = mix(TAN, TAN_BACK, smoothstep(0.25, 0.40, z) * smoothstep(0.12, 0.0, ax))
     color = mix(base, DARK, dark)
 
@@ -260,6 +270,9 @@ def fur_color(p):
     # Punta de la cola
     d_tip = (Vector((x, y, z)) - Vector((-0.04, 0.32, 0.72))).length
     white = max(white, smoothstep(0.07, 0.04, d_tip))
+    # Borde blanco nítido pero irregular, como pelo y no como degradado
+    white += noise.noise(Vector((x, y, z)) * 70.0) * 0.22
+    white = smoothstep(0.38, 0.62, white)
     color = mix(color, WHITE, white)
 
     # Interior rosa de las orejas (cara frontal)
@@ -269,13 +282,88 @@ def fur_color(p):
     return color
 
 
+def bake_fur(low, hi):
+    """Hornea el pelaje de la malla densa en texturas para la malla ligera:
+    color (rayas nítidas) y normales (relieve de mechones de pelo)."""
+    scene = bpy.context.scene
+    scene.render.engine = "CYCLES"
+    scene.cycles.device = "CPU"
+    scene.cycles.samples = 4
+    bake = scene.render.bake
+    bake.use_selected_to_active = True
+    bake.cage_extrusion = 0.012
+    bake.margin = 16
+
+    # UVs de la malla ligera
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = low
+    low.select_set(True)
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_all(action="SELECT")
+    bpy.ops.uv.smart_project(angle_limit=math.radians(66), island_margin=0.003)
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+    color_img = bpy.data.images.new("CatFurColor", TEXTURE_SIZE, TEXTURE_SIZE)
+    normal_img = bpy.data.images.new("CatFurNormal", TEXTURE_SIZE, TEXTURE_SIZE)
+    normal_img.colorspace_settings.name = "Non-Color"
+
+    # Material final: textura de color + mapa de normales
+    mat = bpy.data.materials.new("Fur")
+    mat.use_nodes = True
+    nodes, links = mat.node_tree.nodes, mat.node_tree.links
+    bsdf = nodes.get("Principled BSDF")
+    bsdf.inputs["Roughness"].default_value = 0.85
+    color_node = nodes.new("ShaderNodeTexImage")
+    color_node.image = color_img
+    normal_node = nodes.new("ShaderNodeTexImage")
+    normal_node.image = normal_img
+    normal_map = nodes.new("ShaderNodeNormalMap")
+    links.new(color_node.outputs["Color"], bsdf.inputs["Base Color"])
+    links.new(normal_node.outputs["Color"], normal_map.inputs["Color"])
+    links.new(normal_map.outputs["Normal"], bsdf.inputs["Normal"])
+    low.data.materials.append(mat)
+
+    def run_bake(target_node, bake_type, **kwargs):
+        nodes.active = target_node
+        bpy.ops.object.select_all(action="DESELECT")
+        hi.select_set(True)
+        low.select_set(True)
+        bpy.context.view_layer.objects.active = low
+        bpy.ops.object.bake(type=bake_type, **kwargs)
+
+    # 1) Color: rayas y manchas tal cual están pintadas en la malla densa
+    run_bake(color_node, "DIFFUSE", pass_filter={"COLOR"})
+
+    # 2) Normales: relieve fino de mechones sobre la malla densa
+    fur = bpy.data.textures.new("FurStrands", "CLOUDS")
+    fur.noise_scale = 0.012
+    fur.noise_depth = 2
+    disp = hi.modifiers.new("FurDisplace", "DISPLACE")
+    disp.texture = fur
+    disp.texture_coords = "LOCAL"
+    disp.strength = 0.0016
+    run_bake(normal_node, "NORMAL", normal_space="TANGENT")
+
+    os.makedirs(TEXTURES_DIR, exist_ok=True)
+    for img, name in ((color_img, "cat_fur_color.png"), (normal_img, "cat_fur_normal.png")):
+        img.filepath_raw = os.path.join(TEXTURES_DIR, name)
+        img.file_format = "PNG"
+        img.save()
+
+    bpy.data.objects.remove(hi, do_unlink=True)
+    scene.render.engine = "BLENDER_EEVEE"
+
+
 def paint_fur(body):
     mesh = body.data
-    attr = mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    attr = mesh.color_attributes.new("Col", "FLOAT_COLOR", "POINT")
     mesh.color_attributes.active_color = attr
-    for loop in mesh.loops:
-        c = fur_color(body.matrix_world @ mesh.vertices[loop.vertex_index].co)
-        attr.data[loop.index].color = (*c, 1.0)
+    for v in mesh.vertices:
+        p = body.matrix_world @ v.co
+        c = fur_color(p)
+        # Grano fino de pelo: variación sutil de brillo
+        grain = 1.0 + noise.noise(Vector((p.x * 260, p.y * 260, p.z * 90))) * 0.10
+        attr.data[v.index].color = (c[0] * grain, c[1] * grain, c[2] * grain, 1.0)
     body.data.materials.append(make_material("Fur", TAN, roughness=0.85, use_vertex_color=True))
 
 
@@ -312,7 +400,7 @@ def build_whiskers():
     """Tres bigotes por lado, curvos y delgados."""
     curve = bpy.data.curves.new("Whiskers", "CURVE")
     curve.dimensions = "3D"
-    curve.bevel_depth = 0.0016
+    curve.bevel_depth = 0.0024  # lo bastante gruesos para no pixelarse en el celular
     curve.bevel_resolution = 1
     for s in (-1, 1):
         for dz, spread in ((0.012, 0.03), (0.0, 0.0), (-0.012, -0.035)):
@@ -533,8 +621,9 @@ def render_preview():
 
 def main():
     clear_scene()
-    body = build_body()
-    paint_fur(body)
+    body, hi = build_body()
+    paint_fur(hi)
+    bake_fur(body, hi)
     face = build_face()
     rig = build_armature()
     skin(body, face, rig)

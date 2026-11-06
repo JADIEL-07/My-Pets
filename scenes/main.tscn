@@ -26,6 +26,10 @@ environment = SubResource("env")
 transform = Transform3D(1, 0, 0, 0, 0.966, 0.259, 0, -0.259, 0.966, 0, 2.2, 6.5)
 fov = 60.0
 
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.94, 0, -0.342, -0.22, 0.766, -0.604, 0.262, 0.643, 0.72, 0, 4, 4)
+light_energy = 0.75
+
 [node name="Rooms" type="Node3D" parent="."]
 
 [node name="Pet" type="Node3D" parent="."]
