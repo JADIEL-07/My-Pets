@@ -7,6 +7,8 @@ extends Node3D
 @export var room_name := "Sala"
 @export var floor_color := Color(0.8, 0.7, 0.55)
 @export var wall_color := Color(0.95, 0.9, 0.8)
+## Si la mascota se puede girar 360° en esta sala.
+@export var allows_spin := true
 
 const WIDTH := 6.0
 const DEPTH := 5.0

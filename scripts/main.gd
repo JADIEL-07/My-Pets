@@ -15,6 +15,7 @@ var rooms: Array[Room] = []
 var current := 0
 var swipe_start := Vector2.ZERO
 var dragging_pet := false
+var touched_pet := false
 
 @onready var title_label: Label = $UI/Title
 @onready var action_button: Button = $UI/ActionButton
@@ -51,6 +52,7 @@ func go_to_room(index: int) -> void:
 	rooms[current].visible = true
 	rooms[current].on_enter()
 	title_label.text = rooms[current].room_name
+	pet.set_spin_enabled(rooms[current].allows_spin)
 
 	for i in tab_bar.get_child_count():
 		(tab_bar.get_child(i) as Button).disabled = i == current
@@ -74,20 +76,25 @@ func _on_action_pressed() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	# Arrastrar sobre la mascota la gira 360°; tocarla la hace reaccionar.
-	# Deslizar fuera de ella cambia de sala.
+	# Arrastrar sobre la mascota la gira 360° (si la sala lo permite);
+	# tocarla la hace reaccionar. Deslizar en otro lado cambia de sala.
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			swipe_start = event.position
-			dragging_pet = pet.is_hit($Camera3D, event.position)
+			touched_pet = pet.is_hit($Camera3D, event.position)
+			dragging_pet = touched_pet and pet.spin_enabled
 			if dragging_pet:
 				pet.begin_drag()
-		elif dragging_pet:
+			return
+		if dragging_pet:
 			dragging_pet = false
 			pet.end_drag()
-			if event.position.distance_to(swipe_start) < TAP_MAX:
-				pet.poke()
-		else:
+		var was_tap: bool = event.position.distance_to(swipe_start) < TAP_MAX
+		var spun := touched_pet and pet.spin_enabled
+		touched_pet = false
+		if was_tap and pet.is_hit($Camera3D, event.position):
+			pet.poke()
+		elif not spun:
 			var dx: float = event.position.x - swipe_start.x
 			if absf(dx) > SWIPE_MIN:
 				var step := -1 if dx > 0 else 1

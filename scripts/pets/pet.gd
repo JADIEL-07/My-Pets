@@ -18,6 +18,7 @@ const HIT_SIZE := Vector3(0.45, 0.8, 0.9)
 const HIT_CENTER := Vector3(0, 0.38, 0)
 
 var sleeping := false
+var spin_enabled := true
 var anim: AnimationPlayer
 var tail_sway: TailSway
 
@@ -64,6 +65,16 @@ func is_hit(camera: Camera3D, screen_pos: Vector2) -> bool:
 	query.collide_with_bodies = false
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
 	return not hit.is_empty() and hit.collider.get_parent() == self
+
+
+## Activa o desactiva el giro 360°. Al desactivarlo, vuelve a mirar al frente.
+func set_spin_enabled(value: bool) -> void:
+	spin_enabled = value
+	if not value:
+		_dragging = false
+		_spin_velocity = 0.0
+		rotation.y = wrapf(rotation.y, -PI, PI)
+		create_tween().tween_property(self, "rotation:y", 0.0, 0.3)
 
 
 func begin_drag() -> void:
