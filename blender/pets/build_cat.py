@@ -187,7 +187,7 @@ def build_body():
     parts.append(sphere("Chin", (0, -0.425, 0.442), (0.035, 0.03, 0.025)))
     # Orejas: triángulos anchos y planos (no conos delgados)
     for s in (-1, 1):
-        ear = cone(f"Ear{s}", (s * 0.105, -0.275, 0.69), 0.07, 0.11, (-0.2, s * 0.35, 0))
+        ear = cone(f"Ear{s}", (s * 0.088, -0.275, 0.685), 0.06, 0.10, (-0.2, s * 0.28, 0))
         ear.scale = (1, 0.5, 1)
         parts.append(ear)
     # Deditos al frente de cada pata
@@ -285,8 +285,15 @@ def fur_color(p):
     color = mix(color, WHITE, white)
 
     # Interior rosa de las orejas (cara frontal)
-    if z > 0.63 and y < -0.27:
-        inner = smoothstep(-0.27, -0.30, y) * smoothstep(0.065, 0.12, ax) * smoothstep(0.17, 0.13, ax)
+    skull = (x / 0.165) ** 2 + ((y + 0.30) / 0.15) ** 2 + ((z - 0.53) / 0.145) ** 2
+    if skull > 1.08 and z > 0.64 and y < -0.27:
+        # Línea central de la oreja (se inclina hacia afuera al subir)
+        center_x = 0.088 + (z - 0.685) * 0.29
+        half_width = max(0.0, 0.05 * (0.775 - z) / 0.13)  # se angosta hacia la punta
+        edge = abs(ax - center_x) / max(half_width, 1e-4)
+        inner = (smoothstep(1.09, 1.17, skull)          # lejos de la base (no toca el cráneo)
+                 * smoothstep(-0.275, -0.29, y)          # solo la cara frontal
+                 * smoothstep(0.75, 0.5, edge))          # deja un borde de pelo alrededor
         color = mix(color, PINK, inner * 0.9)
     return color
 
@@ -445,8 +452,8 @@ BONES = [
     ("Spine", (0, 0.04, 0.28), (0, -0.14, 0.31), "Hips"),
     ("Neck", (0, -0.14, 0.31), (0, -0.25, 0.42), "Spine"),
     ("Head", (0, -0.25, 0.42), (0, -0.32, 0.62), "Neck"),
-    ("Ear.L", (-0.10, -0.275, 0.635), (-0.13, -0.28, 0.745), "Head"),
-    ("Ear.R", (0.10, -0.275, 0.635), (0.13, -0.28, 0.745), "Head"),
+    ("Ear.L", (-0.085, -0.275, 0.635), (-0.11, -0.28, 0.735), "Head"),
+    ("Ear.R", (0.085, -0.275, 0.635), (0.11, -0.28, 0.735), "Head"),
     ("Eye.L", (-0.068, -0.41, 0.551), (-0.068, -0.41, 0.561), "Head"),
     ("Eye.R", (0.068, -0.41, 0.551), (0.068, -0.41, 0.561), "Head"),
 ]
