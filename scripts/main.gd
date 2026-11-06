@@ -9,10 +9,12 @@ const ROOM_SCENES := [
 	preload("res://scenes/world/rooms/playroom.tscn"),
 ]
 const SWIPE_MIN := 120.0
+const TAP_MAX := 20.0  # píxeles: menos que esto es un toque, no un arrastre
 
 var rooms: Array[Room] = []
 var current := 0
 var swipe_start := Vector2.ZERO
+var dragging_pet := false
 
 @onready var title_label: Label = $UI/Title
 @onready var action_button: Button = $UI/ActionButton
@@ -72,11 +74,23 @@ func _on_action_pressed() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Arrastrar sobre la mascota la gira 360°; tocarla la hace reaccionar.
+	# Deslizar fuera de ella cambia de sala.
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			swipe_start = event.position
+			dragging_pet = pet.is_hit($Camera3D, event.position)
+			if dragging_pet:
+				pet.begin_drag()
+		elif dragging_pet:
+			dragging_pet = false
+			pet.end_drag()
+			if event.position.distance_to(swipe_start) < TAP_MAX:
+				pet.poke()
 		else:
 			var dx: float = event.position.x - swipe_start.x
 			if absf(dx) > SWIPE_MIN:
 				var step := -1 if dx > 0 else 1
 				go_to_room(wrapi(current + step, 0, rooms.size()))
+	elif event is InputEventScreenDrag and dragging_pet:
+		pet.drag(event.relative.x, get_process_delta_time())

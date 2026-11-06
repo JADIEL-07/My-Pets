@@ -24,7 +24,7 @@ BLEND_OUT = os.path.join(HERE, "cat.blend")
 GLB_OUT = os.path.join(ROOT, "assets", "models", "pets", "cat.glb")
 PREVIEW_OUT = os.path.join(HERE, "cat_preview.png")
 
-TARGET_FACES = 9000  # low-poly para celular
+TARGET_FACES = 14000  # detalle medio, sigue siendo ligero para celular
 
 # Colores del pelaje (espacio lineal)
 TAN = (0.42, 0.22, 0.10)
@@ -137,9 +137,20 @@ def build_body():
         for y, z, h in ((-0.14, 0.12, 0.24), (0.22, 0.12, 0.24)):
             parts.append(cylinder(f"Leg{s}{y}", (s * 0.085, y, z), 0.046, h))
             parts.append(sphere(f"Paw{s}{y}", (s * 0.085, y - 0.015, 0.028), (0.058, 0.068, 0.034)))
+            # Deditos al frente de cada pata
+            for t in (-1, 0, 1):
+                parts.append(sphere(f"Toe{s}{y}{t}", (s * 0.085 + t * 0.026, y - 0.068, 0.024), (0.021, 0.024, 0.022), 16))
         parts.append(sphere(f"Hip{s}", (s * 0.075, 0.22, 0.25), (0.08, 0.11, 0.12)))
         parts.append(sphere(f"Shoulder{s}", (s * 0.075, -0.13, 0.27), (0.07, 0.08, 0.11)))
     parts.append(tail("Tail"))
+    # Mechones de pelo en las mejillas (como en la referencia)
+    for s in (-1, 1):
+        for dz, tilt, length in ((0.03, 0.25, 0.07), (0.0, 0.0, 0.08), (-0.03, -0.3, 0.065)):
+            parts.append(cone(f"CheekTuft{s}{dz}", (s * 0.175, -0.34, 0.47 + dz), 0.03, length,
+                              (0, s * (math.pi / 2 - 0.35), tilt * s)))
+    # Pelaje esponjoso del pecho
+    for x, z, r in ((0, 0.38, 0.06), (-0.045, 0.34, 0.05), (0.045, 0.34, 0.05), (0, 0.30, 0.05)):
+        parts.append(sphere(f"ChestFluff{x}{z}", (x, -0.235, z), (r, r * 0.8, r), 16))
 
     bpy.ops.object.select_all(action="DESELECT")
     for p in parts:
@@ -153,7 +164,7 @@ def build_body():
     # Remesh para unir las piezas en una superficie continua
     remesh = body.modifiers.new("Remesh", "REMESH")
     remesh.mode = "VOXEL"
-    remesh.voxel_size = 0.006
+    remesh.voxel_size = 0.0045
     bpy.ops.object.modifier_apply(modifier=remesh.name)
     smooth = body.modifiers.new("Smooth", "CORRECTIVE_SMOOTH")
     smooth.factor = 0.8
