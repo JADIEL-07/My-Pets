@@ -15,6 +15,7 @@ import math
 import os
 import sys
 
+import bmesh
 import bpy
 from mathutils import Vector, noise
 
@@ -408,7 +409,9 @@ def build_face():
     pupil = make_material("Pupil", (0.01, 0.01, 0.012), roughness=0.1)
     shine = make_material("Shine", (1, 1, 1), emission=3.0)
     nose_mat = make_material("Nose", (0.75, 0.33, 0.30), roughness=0.4)
-    parts = {"Head": [], "Eye.L": [], "Eye.R": []}
+    parts = {"Head": [], "Eye.L": [], "Eye.R": [], "Lid.L": [], "Lid.R": []}
+    lid_mat = make_material("Eyelid", (0.27, 0.14, 0.06), roughness=0.9)
+    lash_mat = make_material("Lash", (0.02, 0.012, 0.008), roughness=0.6)
     for s in (-1, 1):
         side = "Eye.L" if s < 0 else "Eye.R"
         eye = sphere(f"Eye{'L' if s < 0 else 'R'}", (s * 0.068, -0.404, 0.556), (0.05, 0.032, 0.054), 40)
@@ -418,6 +421,9 @@ def build_face():
         hi = sphere(f"Shine{'L' if s < 0 else 'R'}", (s * 0.068 + 0.015, -0.438, 0.575), (0.011, 0.004, 0.011), 16)
         hi.data.materials.append(shine)
         parts[side] += [eye, pup, hi]
+        center = Vector((s * 0.068, -0.404, 0.556))
+        parts["Lid." + side[-1]] += [eyelid(f"Lid{side[-1]}", center, lid_mat),
+                                     lash(f"Lash{side[-1]}", center, lash_mat)]
     nose = sphere("Nose", (0, -0.468, 0.497), (0.017, 0.011, 0.011), 16)
     nose.data.materials.append(nose_mat)
     parts["Head"].append(nose)
@@ -427,6 +433,50 @@ def build_face():
             bpy.ops.object.shade_smooth()
     parts["Head"].append(build_whiskers())
     return parts
+
+
+# Tamaño del párpado: apenas más grande que el ojo. Al cerrarse, el ojo también
+# se aplana hacia adentro, así la pupila y el brillo no atraviesan el párpado.
+LID_RADII = (0.054, 0.035, 0.058)
+
+
+def eyelid(name, center, mat):
+    """Mitad frontal de un elipsoide que cubre el ojo cuando se cierra."""
+    obj = sphere(name, center, LID_RADII, 32)
+    bm = bmesh.new()
+    bm.from_mesh(obj.data)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if v.co.y > 0.2], context="VERTS")
+    bm.to_mesh(obj.data)
+    bm.free()
+    obj.data.materials.append(mat)
+    return obj
+
+
+def lash(name, center, mat):
+    """Línea oscura en forma de "∪" sobre el párpado cerrado."""
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = 0.0018
+    curve.bevel_resolution = 2
+    sp = curve.splines.new("BEZIER")
+    ts = (-1.0, -0.5, 0.0, 0.5, 1.0)
+    sp.bezier_points.add(len(ts) - 1)
+    rx, ry, rz = LID_RADII
+    for bp, t in zip(sp.bezier_points, ts):
+        lx = t * 0.046
+        lz = -0.003 - 0.008 * (1 - t * t)
+        ly = -ry * math.sqrt(max(0.0, 1 - (lx / rx) ** 2 - (lz / rz) ** 2)) - 0.0012
+        bp.co = center + Vector((lx, ly, lz))
+        bp.handle_left_type = bp.handle_right_type = "AUTO"
+    obj = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(obj)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    obj = bpy.context.active_object
+    obj.data.materials.append(mat)
+    return obj
 
 
 def build_whiskers():
@@ -473,6 +523,8 @@ BONES = [
     ("Ear.R", (0.085, -0.275, 0.635), (0.11, -0.28, 0.735), "Head"),
     ("Eye.L", (-0.068, -0.41, 0.551), (-0.068, -0.41, 0.561), "Head"),
     ("Eye.R", (0.068, -0.41, 0.551), (0.068, -0.41, 0.561), "Head"),
+    ("Lid.L", (-0.068, -0.404, 0.551), (-0.068, -0.404, 0.561), "Head"),
+    ("Lid.R", (0.068, -0.404, 0.551), (0.068, -0.404, 0.561), "Head"),
 ]
 for i, bone in enumerate(TAIL_BONES):
     BONES.append((bone, TAIL_PTS[i], TAIL_PTS[i + 1], TAIL_BONES[i - 1] if i else "Hips"))
@@ -494,7 +546,7 @@ def build_armature():
         if parent:
             b.parent = arm_data.edit_bones[parent]
             b.use_connect = (Vector(b.parent.tail) - Vector(head)).length < 1e-4
-        b.use_deform = name not in ("Root", "Eye.L", "Eye.R")
+        b.use_deform = name not in ("Root", "Eye.L", "Eye.R", "Lid.L", "Lid.R")
     bpy.ops.object.mode_set(mode="OBJECT")
     return rig
 
@@ -564,9 +616,23 @@ def key(rig, bone, path, frames):
         pb.keyframe_insert(path, frame=frame)
 
 
+LIDS = ("Lid.L", "Lid.R")
+HIDDEN = (0.01, 0.01, 0.01)  # párpado escondido dentro del ojo (ojo abierto)
+EYE_CLOSED = (1, 0.1, 0.3)  # ojo aplanado en alto y hacia adentro, detrás del párpado
+
+
+def lids(rig, frames):
+    """frames: (frame, escala, rotación_x). Rotación negativa sube el párpado."""
+    for lid in LIDS:
+        key(rig, lid, "scale", [(f, sc) for f, sc, _ in frames])
+        key(rig, lid, "rotation_euler", [(f, (rx, 0, 0)) for f, _, rx in frames])
+
+
 def blink(rig, start):
     for eye in ("Eye.L", "Eye.R"):
-        key(rig, eye, "scale", [(start, (1, 1, 1)), (start + 2, (1, 0.1, 1)), (start + 4, (1, 1, 1))])
+        key(rig, eye, "scale", [(start, (1, 1, 1)), (start + 2, EYE_CLOSED), (start + 4, (1, 1, 1))])
+    # El párpado aparece, tapa el ojo y vuelve a esconderse
+    lids(rig, [(start, HIDDEN, 0), (start + 1, (1, 1, 1), 0), (start + 3, (1, 1, 1), 0), (start + 4, HIDDEN, 0)])
 
 
 def tail_wave(rig, frames, period, amp_base, amp_tip, phase=0.9, lift=0.0, step=2):
@@ -592,6 +658,7 @@ def anim_idle(rig):
     key(rig, "Ear.L", "rotation_euler", [(1, (0, 0, 0)), (78, (0, 0, 0)), (80, (0.12, 0, 0)), (85, (0, 0, 0)), (97, (0, 0, 0))])
     for eye in ("Eye.L", "Eye.R"):
         key(rig, eye, "scale", [(1, (1, 1, 1)), (97, (1, 1, 1))])
+    lids(rig, [(1, HIDDEN, 0), (97, HIDDEN, 0)])
     blink(rig, 60)
 
 
@@ -602,8 +669,10 @@ def anim_blink(rig):
 def anim_happy(rig):
     # Cola agitada rápido, orejas alertas y ojos entrecerrados de felicidad
     tail_wave(rig, 36, 18, 0.01, 0.04, phase=0.4, step=1)
+    # Ojos cerrados de felicidad ("∪ ∪")
     for eye in ("Eye.L", "Eye.R"):
-        key(rig, eye, "scale", [(1, (1, 1, 1)), (8, (1, 0.35, 1)), (28, (1, 0.35, 1)), (37, (1, 1, 1))])
+        key(rig, eye, "scale", [(1, (1, 1, 1)), (5, EYE_CLOSED), (31, EYE_CLOSED), (35, (1, 1, 1))])
+    lids(rig, [(1, HIDDEN, 0), (5, (1, 1, 1), 0), (31, (1, 1, 1), 0), (35, HIDDEN, 0)])
     for ear in ("Ear.L", "Ear.R"):
         key(rig, ear, "rotation_euler", [(1, (0, 0, 0)), (10, (0.12, 0, 0)), (28, (0.12, 0, 0)), (37, (0, 0, 0))])
 
@@ -611,7 +680,8 @@ def anim_happy(rig):
 def anim_sleep(rig):
     # Ojos cerrados, orejas relajadas y la cola baja con la punta moviéndose despacio
     for eye in ("Eye.L", "Eye.R"):
-        key(rig, eye, "scale", [(1, (1, 0.08, 1)), (121, (1, 0.08, 1))])
+        key(rig, eye, "scale", [(1, EYE_CLOSED), (121, EYE_CLOSED)])
+    lids(rig, [(1, (1, 1, 1), 0), (121, (1, 1, 1), 0)])
     for ear in ("Ear.L", "Ear.R"):
         key(rig, ear, "rotation_euler", [(1, (-0.15, 0, 0)), (121, (-0.15, 0, 0))])
     n = len(TAIL_BONES)
@@ -649,6 +719,9 @@ def build_animations(rig):
         track.mute = True
         rig.animation_data.action = None
     reset_pose(rig)
+    # En la pose de reposo los ojos están abiertos (párpados escondidos)
+    for lid in LIDS:
+        rig.pose.bones[lid].scale = HIDDEN
 
 
 # ----------------------------------------------------------------------------
