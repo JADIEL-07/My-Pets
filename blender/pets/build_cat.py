@@ -187,7 +187,7 @@ def build_body():
     parts.append(sphere("Chin", (0, -0.425, 0.442), (0.035, 0.03, 0.025)))
     # Orejas: triángulos anchos y planos (no conos delgados)
     for s in (-1, 1):
-        ear = cone(f"Ear{s}", (s * 0.10, -0.27, 0.645), 0.074, 0.095, (-0.25, s * 0.38, 0))
+        ear = cone(f"Ear{s}", (s * 0.105, -0.275, 0.69), 0.07, 0.11, (-0.2, s * 0.35, 0))
         ear.scale = (1, 0.5, 1)
         parts.append(ear)
     # Deditos al frente de cada pata
@@ -445,8 +445,8 @@ BONES = [
     ("Spine", (0, 0.04, 0.28), (0, -0.14, 0.31), "Hips"),
     ("Neck", (0, -0.14, 0.31), (0, -0.25, 0.42), "Spine"),
     ("Head", (0, -0.25, 0.42), (0, -0.32, 0.62), "Neck"),
-    ("Ear.L", (-0.10, -0.27, 0.62), (-0.13, -0.27, 0.72), "Head"),
-    ("Ear.R", (0.10, -0.27, 0.62), (0.13, -0.27, 0.72), "Head"),
+    ("Ear.L", (-0.10, -0.275, 0.635), (-0.13, -0.28, 0.745), "Head"),
+    ("Ear.R", (0.10, -0.275, 0.635), (0.13, -0.28, 0.745), "Head"),
     ("Eye.L", (-0.068, -0.41, 0.551), (-0.068, -0.41, 0.561), "Head"),
     ("Eye.R", (0.068, -0.41, 0.551), (0.068, -0.41, 0.561), "Head"),
 ]
@@ -521,7 +521,10 @@ def rigid_head_weights(body):
         p = body.matrix_world @ v.co
         head = smoothstep(0.37, 0.43, p.z) * smoothstep(-0.12, -0.18, p.y)
         take_over(v, "Head", head)
-        ear = smoothstep(0.605, 0.635, p.z) * smoothstep(0.045, 0.07, abs(p.x)) * smoothstep(-0.18, -0.22, p.y)
+        # Elipsoide de la cabeza: valor 1 en la superficie del cráneo.
+        # Solo lo que queda claramente por fuera (la oreja) sigue al hueso de la oreja.
+        skull = (p.x / 0.165) ** 2 + ((p.y + 0.30) / 0.15) ** 2 + ((p.z - 0.53) / 0.145) ** 2
+        ear = smoothstep(1.04, 1.15, skull) * smoothstep(0.60, 0.63, p.z) * smoothstep(-0.15, -0.20, p.y)
         take_over(v, "Ear.L" if p.x < 0 else "Ear.R", ear)
 
 
@@ -559,10 +562,10 @@ def tail_wave(rig, frames, period, amp_base, amp_tip, phase=0.9, lift=0.0, step=
 
 def anim_idle(rig):
     # Cola: vaivén lento y elegante, en forma de "S"
-    tail_wave(rig, 96, 96, 0.05, 0.22, phase=0.7, lift=0.04)
+    tail_wave(rig, 96, 96, 0.03, 0.13, phase=0.6, lift=0.02)
     # Orejas: pequeños movimientos independientes
-    key(rig, "Ear.R", "rotation_euler", [(1, (0, 0, 0)), (44, (0, 0, 0)), (46, (0.35, 0, 0)), (50, (0, 0, 0)), (97, (0, 0, 0))])
-    key(rig, "Ear.L", "rotation_euler", [(1, (0, 0, 0)), (78, (0, 0, 0)), (80, (0.25, 0, -0.1)), (85, (0, 0, 0)), (97, (0, 0, 0))])
+    key(rig, "Ear.R", "rotation_euler", [(1, (0, 0, 0)), (44, (0, 0, 0)), (46, (0.18, 0, 0)), (50, (0, 0, 0)), (97, (0, 0, 0))])
+    key(rig, "Ear.L", "rotation_euler", [(1, (0, 0, 0)), (78, (0, 0, 0)), (80, (0.12, 0, 0)), (85, (0, 0, 0)), (97, (0, 0, 0))])
     for eye in ("Eye.L", "Eye.R"):
         key(rig, eye, "scale", [(1, (1, 1, 1)), (97, (1, 1, 1))])
     blink(rig, 60)
@@ -574,11 +577,11 @@ def anim_blink(rig):
 
 def anim_happy(rig):
     # Cola agitada rápido, orejas alertas y ojos entrecerrados de felicidad
-    tail_wave(rig, 36, 12, 0.15, 0.5, phase=0.6, step=1)
+    tail_wave(rig, 36, 12, 0.08, 0.3, phase=0.5, step=1)
     for eye in ("Eye.L", "Eye.R"):
         key(rig, eye, "scale", [(1, (1, 1, 1)), (8, (1, 0.35, 1)), (28, (1, 0.35, 1)), (37, (1, 1, 1))])
     for ear in ("Ear.L", "Ear.R"):
-        key(rig, ear, "rotation_euler", [(1, (0, 0, 0)), (10, (0.25, 0, 0)), (28, (0.25, 0, 0)), (37, (0, 0, 0))])
+        key(rig, ear, "rotation_euler", [(1, (0, 0, 0)), (10, (0.12, 0, 0)), (28, (0.12, 0, 0)), (37, (0, 0, 0))])
 
 
 def anim_sleep(rig):
@@ -586,7 +589,7 @@ def anim_sleep(rig):
     for eye in ("Eye.L", "Eye.R"):
         key(rig, eye, "scale", [(1, (1, 0.08, 1)), (121, (1, 0.08, 1))])
     for ear in ("Ear.L", "Ear.R"):
-        key(rig, ear, "rotation_euler", [(1, (-0.3, 0, 0)), (121, (-0.3, 0, 0))])
+        key(rig, ear, "rotation_euler", [(1, (-0.15, 0, 0)), (121, (-0.15, 0, 0))])
     n = len(TAIL_BONES)
     for i, bone in enumerate(TAIL_BONES):
         down = -0.55 if i < 2 else -0.2  # la base baja la cola, el resto la enrosca

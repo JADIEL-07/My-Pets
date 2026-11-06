@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 	# Al girar, la cola y las orejas se van hacia afuera por la fuerza centrífuga
 	if springs:
 		var side := global_basis.x.normalized()
-		var centrifugal := side * clampf(-_spin_velocity * 0.35, -2.5, 2.5)
+		var centrifugal := side * clampf(-_spin_velocity * 0.15, -1.2, 1.2)
 		_flick = _flick.move_toward(Vector3.ZERO, 12.0 * delta)
 		springs.external_force = centrifugal + _flick
 
@@ -120,28 +120,24 @@ func set_sleeping(value: bool) -> void:
 # ----------------------------------------------------------------------------
 ## Al tocarla, la cola da un latigazo hacia un lado (impulso físico).
 func _flick_tail() -> void:
-	_flick = global_basis.x.normalized() * (2.5 if randf() < 0.5 else -2.5)
+	_flick = global_basis.x.normalized() * (1.2 if randf() < 0.5 else -1.2)
 
 
-## Cola y orejas con resortes: siguen la animación, pero con inercia, retraso
-## y rebote. La cabeza y el cuerpo NO tienen resortes: son rígidos.
+## Cola con resortes: sigue la animación, con un poco de inercia y rebote.
+## La cabeza, las orejas y el cuerpo NO tienen resortes.
 func _setup_springs() -> void:
 	var skeleton: Skeleton3D = find_child("Skeleton3D", true, false)
 	springs = SpringBoneSimulator3D.new()
 	springs.name = "Springs"
 	skeleton.add_child(springs)
-	springs.setting_count = 3
+	springs.setting_count = 1
 
 	# Cola (6 huesos): firme en la base y cada vez más suelta hacia la punta,
 	# para que el movimiento se propague como un látigo suave.
-	_spring(0, "Tail.1", "Tail.6", 2.0, 0.2, 0.04)
+	_spring(0, "Tail.1", "Tail.6", 3.5, 0.35, 0.02)
 	springs.set_stiffness_damping_curve(0, _curve(1.0, 0.3))
 	springs.set_drag_damping_curve(0, _curve(1.0, 0.7))
 	springs.set_gravity_damping_curve(0, _curve(0.2, 1.0))  # solo la punta cede un poco al peso
-
-	# Orejas: un hueso cada una, rígidas pero con un pequeño rebote
-	_spring(1, "Ear.L", "Ear.L", 5.0, 0.55, 0.0)
-	_spring(2, "Ear.R", "Ear.R", 5.0, 0.55, 0.0)
 
 
 func _spring(i: int, root_bone: String, end_bone: String, stiffness: float, drag_amount: float, gravity: float) -> void:
