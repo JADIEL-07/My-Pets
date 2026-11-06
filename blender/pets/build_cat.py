@@ -1,0 +1,376 @@
+"""Genera la gata atigrada base de My Pets (referencia: cat_reference.png).
+
+Uso (desde la raíz del proyecto):
+    blender -b -P blender/pets/build_cat.py              # crea .blend y .glb
+    blender -b -P blender/pets/build_cat.py -- --render  # además renderiza una vista previa
+
+Resultado:
+    blender/pets/cat.blend         -> archivo editable
+    assets/models/pets/cat.glb     -> modelo para Godot
+
+El pelaje (rayas, pecho/hocico/patas blancos, orejas rosas) se pinta en
+colores de vértice, así que se exporta a glTF sin necesidad de hornear texturas.
+"""
+import math
+import os
+import sys
+
+import bpy
+from mathutils import Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
+BLEND_OUT = os.path.join(HERE, "cat.blend")
+GLB_OUT = os.path.join(ROOT, "assets", "models", "pets", "cat.glb")
+PREVIEW_OUT = os.path.join(HERE, "cat_preview.png")
+
+TARGET_FACES = 9000  # low-poly para celular
+
+# Colores del pelaje (espacio lineal)
+TAN = (0.42, 0.22, 0.10)
+TAN_BACK = (0.26, 0.13, 0.06)  # lomo un poco más oscuro
+DARK = (0.03, 0.017, 0.01)
+WHITE = (0.88, 0.85, 0.79)
+PINK = (0.85, 0.38, 0.35)
+
+
+# ----------------------------------------------------------------------------
+# Utilidades
+# ----------------------------------------------------------------------------
+def clear_scene():
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def sphere(name, loc, scale, segments=32):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=segments, ring_count=segments // 2, location=loc)
+    obj = bpy.context.active_object
+    obj.name = name
+    obj.scale = scale
+    return obj
+
+
+def cylinder(name, loc, radius, depth, rot=(0, 0, 0)):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=24, radius=radius, depth=depth, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    return obj
+
+
+def cone(name, loc, r1, depth, rot):
+    bpy.ops.mesh.primitive_cone_add(vertices=16, radius1=r1, radius2=0.004, depth=depth, location=loc, rotation=rot)
+    obj = bpy.context.active_object
+    obj.name = name
+    return obj
+
+
+def tail(name):
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions = "3D"
+    spline = curve.splines.new("BEZIER")
+    pts = [(0, 0.30, 0.30), (0, 0.40, 0.40), (0, 0.44, 0.56), (-0.01, 0.40, 0.68), (-0.04, 0.32, 0.72)]
+    spline.bezier_points.add(len(pts) - 1)
+    for bp, p in zip(spline.bezier_points, pts):
+        bp.co = p
+        bp.handle_left_type = bp.handle_right_type = "AUTO"
+    radii = [1.0, 1.0, 1.05, 1.15, 0.9]  # cola esponjosa, más gruesa cerca de la punta
+    for bp, r in zip(spline.bezier_points, radii):
+        bp.radius = r
+    curve.bevel_depth = 0.034
+    curve.bevel_resolution = 4
+    curve.use_fill_caps = True
+    obj = bpy.data.objects.new(name, curve)
+    bpy.context.collection.objects.link(obj)
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    return bpy.context.active_object
+
+
+def smoothstep(e0, e1, x):
+    t = max(0.0, min(1.0, (x - e0) / (e1 - e0)))
+    return t * t * (3 - 2 * t)
+
+
+def mix(a, b, t):
+    return tuple(a[i] + (b[i] - a[i]) * t for i in range(3))
+
+
+def make_material(name, color, roughness=0.6, use_vertex_color=False, emission=0.0):
+    mat = bpy.data.materials.new(name)
+    mat.use_nodes = True
+    nodes = mat.node_tree.nodes
+    bsdf = nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*color, 1.0)
+    bsdf.inputs["Roughness"].default_value = roughness
+    if emission:
+        bsdf.inputs["Emission Color"].default_value = (*color, 1.0)
+        bsdf.inputs["Emission Strength"].default_value = emission
+    if use_vertex_color:
+        attr = nodes.new("ShaderNodeVertexColor")
+        attr.layer_name = "Col"
+        mat.node_tree.links.new(attr.outputs["Color"], bsdf.inputs["Base Color"])
+    return mat
+
+
+# ----------------------------------------------------------------------------
+# Cuerpo (todas las piezas se fusionan en una sola malla orgánica)
+# ----------------------------------------------------------------------------
+def build_body():
+    parts = []
+    # Torso y pecho
+    parts.append(sphere("Torso", (0, 0.06, 0.27), (0.15, 0.27, 0.14)))
+    parts.append(sphere("Chest", (0, -0.15, 0.31), (0.135, 0.13, 0.16)))
+    parts.append(sphere("Neck", (0, -0.24, 0.40), (0.10, 0.09, 0.11)))
+    # Cabeza grande estilo chibi
+    parts.append(sphere("Head", (0, -0.30, 0.53), (0.165, 0.15, 0.145)))
+    for s in (-1, 1):
+        parts.append(sphere(f"Cheek{s}", (s * 0.095, -0.36, 0.48), (0.085, 0.075, 0.07)))
+    parts.append(sphere("Muzzle", (0, -0.425, 0.475), (0.065, 0.045, 0.045)))
+    parts.append(sphere("Chin", (0, -0.40, 0.44), (0.045, 0.04, 0.03)))
+    # Orejas
+    for s in (-1, 1):
+        parts.append(cone(f"Ear{s}", (s * 0.105, -0.27, 0.665), 0.062, 0.12, (-0.15, s * 0.42, 0)))
+    # Patas y almohadillas
+    for s in (-1, 1):
+        for y, z, h in ((-0.14, 0.12, 0.24), (0.22, 0.12, 0.24)):
+            parts.append(cylinder(f"Leg{s}{y}", (s * 0.085, y, z), 0.046, h))
+            parts.append(sphere(f"Paw{s}{y}", (s * 0.085, y - 0.015, 0.028), (0.058, 0.068, 0.034)))
+        parts.append(sphere(f"Hip{s}", (s * 0.075, 0.22, 0.25), (0.08, 0.11, 0.12)))
+        parts.append(sphere(f"Shoulder{s}", (s * 0.075, -0.13, 0.27), (0.07, 0.08, 0.11)))
+    parts.append(tail("Tail"))
+
+    bpy.ops.object.select_all(action="DESELECT")
+    for p in parts:
+        p.select_set(True)
+    bpy.context.view_layer.objects.active = parts[0]
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    bpy.ops.object.join()
+    body = bpy.context.active_object
+    body.name = "CatBody"
+
+    # Remesh para unir las piezas en una superficie continua
+    remesh = body.modifiers.new("Remesh", "REMESH")
+    remesh.mode = "VOXEL"
+    remesh.voxel_size = 0.006
+    bpy.ops.object.modifier_apply(modifier=remesh.name)
+    smooth = body.modifiers.new("Smooth", "CORRECTIVE_SMOOTH")
+    smooth.factor = 0.8
+    smooth.iterations = 8
+    smooth.use_only_smooth = True
+    bpy.ops.object.modifier_apply(modifier=smooth.name)
+
+    # Reducir a low-poly
+    dec = body.modifiers.new("Decimate", "DECIMATE")
+    # Decimate cuenta triángulos; el remesh deja quads (2 triángulos cada uno)
+    dec.ratio = min(1.0, TARGET_FACES / max(1, 2 * len(body.data.polygons)))
+    bpy.ops.object.modifier_apply(modifier=dec.name)
+    body.data.name = "CatBody"
+    body.data.validate()
+    bpy.ops.object.shade_smooth()
+    return body
+
+
+def fur_color(p):
+    x, y, z = p
+    ax = abs(x)
+
+    # Rayas atigradas según la zona
+    if z > 0.40 and y < -0.17:  # cabeza: rayas finas en la frente y mejillas
+        if z > 0.57:
+            stripe = math.sin(ax * 85 + 1.0)
+        else:
+            stripe = math.sin(z * 75 + ax * 20)
+    elif y > 0.30 and z > 0.28:  # cola: anillos
+        stripe = math.sin((z + y) * 48)
+    elif z < 0.22:  # patas: bandas horizontales
+        stripe = math.sin(z * 70)
+    else:  # torso: rayas verticales onduladas
+        stripe = math.sin(y * 48 + math.sin(z * 16) * 1.8 + ax * 8)
+    dark = smoothstep(0.15, 0.6, stripe) * 0.92
+    base = mix(TAN, TAN_BACK, smoothstep(0.25, 0.40, z) * smoothstep(0.12, 0.0, ax))
+    color = mix(base, DARK, dark)
+
+    # Zonas blancas
+    white = 0.0
+    # Pecho y vientre
+    if y < -0.05:
+        white = max(white, smoothstep(0.12, 0.06, ax) * smoothstep(0.47, 0.40, z) * smoothstep(-0.02, -0.12, y))
+    white = max(white, smoothstep(0.17, 0.12, z) * smoothstep(0.10, 0.04, ax) * smoothstep(0.25, 0.15, y))
+    # Hocico, mejillas bajas y mentón
+    d_muzzle = (Vector((x, y, z)) - Vector((0, -0.42, 0.47))).length
+    white = max(white, smoothstep(0.12, 0.07, d_muzzle) * smoothstep(0.56, 0.50, z))
+    # Franja blanca entre los ojos
+    white = max(white, smoothstep(0.035, 0.015, ax) * smoothstep(0.62, 0.55, z) * smoothstep(-0.36, -0.42, y))
+    # Patas (las delanteras más altas, como en la referencia)
+    paw_top = 0.13 if y < 0.05 else 0.09
+    if z < 0.22:
+        white = max(white, smoothstep(paw_top + 0.02, paw_top - 0.02, z))
+    # Punta de la cola
+    d_tip = (Vector((x, y, z)) - Vector((-0.04, 0.32, 0.72))).length
+    white = max(white, smoothstep(0.07, 0.04, d_tip))
+    color = mix(color, WHITE, white)
+
+    # Interior rosa de las orejas (cara frontal)
+    if z > 0.63 and y < -0.27:
+        inner = smoothstep(-0.27, -0.30, y) * smoothstep(0.065, 0.12, ax) * smoothstep(0.17, 0.13, ax)
+        color = mix(color, PINK, inner * 0.9)
+    return color
+
+
+def paint_fur(body):
+    mesh = body.data
+    attr = mesh.color_attributes.new("Col", "FLOAT_COLOR", "CORNER")
+    mesh.color_attributes.active_color = attr
+    for loop in mesh.loops:
+        c = fur_color(body.matrix_world @ mesh.vertices[loop.vertex_index].co)
+        attr.data[loop.index].color = (*c, 1.0)
+    body.data.materials.append(make_material("Fur", TAN, roughness=0.85, use_vertex_color=True))
+
+
+# ----------------------------------------------------------------------------
+# Ojos y nariz (piezas separadas para que se puedan animar)
+# ----------------------------------------------------------------------------
+def build_face():
+    iris = make_material("Iris", (0.38, 0.52, 0.50), roughness=0.15)
+    pupil = make_material("Pupil", (0.01, 0.01, 0.012), roughness=0.1)
+    shine = make_material("Shine", (1, 1, 1), emission=3.0)
+    nose_mat = make_material("Nose", (0.75, 0.33, 0.30), roughness=0.4)
+    parts = []
+    for s in (-1, 1):
+        eye = sphere(f"Eye{'L' if s < 0 else 'R'}", (s * 0.068, -0.404, 0.556), (0.05, 0.032, 0.054), 40)
+        eye.data.materials.append(iris)
+        pup = sphere(f"Pupil{'L' if s < 0 else 'R'}", (s * 0.068, -0.428, 0.554), (0.034, 0.012, 0.039), 32)
+        pup.data.materials.append(pupil)
+        hi = sphere(f"Shine{'L' if s < 0 else 'R'}", (s * 0.068 + 0.015, -0.438, 0.575), (0.011, 0.004, 0.011), 16)
+        hi.data.materials.append(shine)
+        parts += [eye, pup, hi]
+    nose = sphere("Nose", (0, -0.468, 0.497), (0.017, 0.011, 0.011), 16)
+    nose.data.materials.append(nose_mat)
+    parts.append(nose)
+    for p in parts:
+        bpy.context.view_layer.objects.active = p
+        bpy.ops.object.shade_smooth()
+    return parts
+
+
+# ----------------------------------------------------------------------------
+# Esqueleto para animar (idle, comer, dormir, jugar...)
+# ----------------------------------------------------------------------------
+BONES = [
+    # nombre, cabeza, cola, padre
+    ("Root", (0, 0.05, 0.0), (0, 0.05, 0.10), None),
+    ("Hips", (0, 0.20, 0.27), (0, 0.04, 0.28), "Root"),
+    ("Spine", (0, 0.04, 0.28), (0, -0.14, 0.31), "Hips"),
+    ("Neck", (0, -0.14, 0.31), (0, -0.25, 0.42), "Spine"),
+    ("Head", (0, -0.25, 0.42), (0, -0.32, 0.62), "Neck"),
+    ("Ear.L", (-0.10, -0.27, 0.62), (-0.13, -0.27, 0.72), "Head"),
+    ("Ear.R", (0.10, -0.27, 0.62), (0.13, -0.27, 0.72), "Head"),
+    ("Tail.1", (0, 0.30, 0.30), (0, 0.40, 0.40), "Hips"),
+    ("Tail.2", (0, 0.40, 0.40), (0, 0.44, 0.56), "Tail.1"),
+    ("Tail.3", (0, 0.44, 0.56), (-0.01, 0.40, 0.68), "Tail.2"),
+    ("Tail.4", (-0.01, 0.40, 0.68), (-0.04, 0.32, 0.73), "Tail.3"),
+]
+for side, sx in (("L", -1), ("R", 1)):
+    for name, y, parent in (("Front", -0.14, "Spine"), ("Back", 0.22, "Hips")):
+        BONES.append((f"{name}Leg.{side}", (sx * 0.085, y, 0.25), (sx * 0.085, y, 0.12), parent))
+        BONES.append((f"{name}Paw.{side}", (sx * 0.085, y, 0.12), (sx * 0.085, y - 0.01, 0.01), f"{name}Leg.{side}"))
+
+
+def build_armature():
+    arm_data = bpy.data.armatures.new("CatRig")
+    rig = bpy.data.objects.new("CatRig", arm_data)
+    bpy.context.collection.objects.link(rig)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode="EDIT")
+    for name, head, tail_, parent in BONES:
+        b = arm_data.edit_bones.new(name)
+        b.head, b.tail = head, tail_
+        if parent:
+            b.parent = arm_data.edit_bones[parent]
+            b.use_connect = (Vector(b.parent.tail) - Vector(head)).length < 1e-4
+        b.use_deform = name != "Root"
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return rig
+
+
+def skin(body, face_parts, rig):
+    bpy.ops.object.select_all(action="DESELECT")
+    body.select_set(True)
+    rig.select_set(True)
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    if not any(len(g.name) for g in body.vertex_groups) or all(
+        not v.groups for v in body.data.vertices[:50]
+    ):
+        print("Pesos automáticos fallaron; usando envolventes.")
+        bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
+    # Ojos y nariz siguen al hueso de la cabeza
+    for p in face_parts:
+        bpy.ops.object.select_all(action="DESELECT")
+        p.select_set(True)
+        rig.select_set(True)
+        bpy.context.view_layer.objects.active = rig
+        bpy.ops.object.mode_set(mode="POSE")
+        rig.data.bones.active = rig.data.bones["Head"]
+        bpy.ops.object.mode_set(mode="OBJECT")
+        p.select_set(True)
+        bpy.ops.object.parent_set(type="BONE", keep_transform=True)
+
+
+# ----------------------------------------------------------------------------
+# Vista previa
+# ----------------------------------------------------------------------------
+def render_preview():
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_EEVEE"
+    scene.render.resolution_x = scene.render.resolution_y = 900
+    scene.render.filepath = PREVIEW_OUT
+    scene.view_settings.view_transform = "Standard"
+    world = bpy.data.worlds.new("World")
+    world.color = (0.02, 0.02, 0.025)
+    scene.world = world
+
+    cam_data = bpy.data.cameras.new("Cam")
+    cam_data.lens = 60
+    cam = bpy.data.objects.new("Cam", cam_data)
+    scene.collection.objects.link(cam)
+    cam.location = (-0.75, -1.35, 0.62)
+    direction = Vector((0, -0.05, 0.34)) - cam.location
+    cam.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+    scene.camera = cam
+
+    for name, loc, energy in (("Key", (-1.5, -2, 2.5), 160), ("Fill", (2, -1, 1), 50), ("Rim", (0.5, 2, 2), 140)):
+        light = bpy.data.lights.new(name, "AREA")
+        light.energy = energy
+        light.size = 1.5
+        obj = bpy.data.objects.new(name, light)
+        scene.collection.objects.link(obj)
+        obj.location = loc
+        obj.rotation_euler = (Vector((0, 0, 0.3)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+    bpy.ops.render.render(write_still=True)
+    # Vista frontal para revisar la cara
+    cam.location = (0, -1.6, 0.48)
+    cam.rotation_euler = (Vector((0, 0, 0.40)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    scene.render.filepath = PREVIEW_OUT.replace(".png", "_front.png")
+    bpy.ops.render.render(write_still=True)
+
+
+def main():
+    clear_scene()
+    body = build_body()
+    paint_fur(body)
+    face = build_face()
+    rig = build_armature()
+    skin(body, face, rig)
+
+    os.makedirs(os.path.dirname(GLB_OUT), exist_ok=True)
+    bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
+    bpy.ops.export_scene.gltf(filepath=GLB_OUT, export_format="GLB", export_skins=True, export_animations=True)
+    print(f"Caras del cuerpo: {len(body.data.polygons)}")
+
+    if "--render" in sys.argv:
+        render_preview()
+        print(f"Vista previa: {PREVIEW_OUT}")
+
+
+main()
