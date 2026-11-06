@@ -239,16 +239,30 @@ def build_body():
     return body, hi
 
 
+def head_stripes(x, y, z):
+    """Dibujo atigrado de la cabeza: la "M" de la frente, líneas que salen de
+    los ojos hacia las mejillas y líneas verticales en la nuca."""
+    ax = abs(x)
+    hy = y + 0.30  # negativo hacia la cara, positivo hacia la nuca
+    if hy >= 0.03:
+        # Nuca: líneas verticales que bajan hacia el cuello
+        return math.sin(ax * 85 + 0.6 + math.sin(z * 30) * 0.4)
+    if z > 0.56 and ax < 0.10:
+        # Frente: líneas finas que forman la "M", abriéndose al subir
+        return math.sin(ax * 125 + 1.4 - (z - 0.56) * 25)
+    # Lados: líneas que salen del rabillo del ojo y se curvan hacia atrás
+    return math.sin((z + hy * 0.45) * 115 + 0.8)
+
+
 def fur_color(p):
     x, y, z = p
     ax = abs(x)
 
     # Rayas atigradas según la zona
-    if z > 0.40 and y < -0.17:  # cabeza: rayas finas en la frente y mejillas
-        if z > 0.57:
-            stripe = math.sin(ax * 85 + 1.0)
-        else:
-            stripe = math.sin(z * 75 + ax * 20)
+    skull = (x / 0.165) ** 2 + ((y + 0.30) / 0.15) ** 2 + ((z - 0.53) / 0.145) ** 2
+    is_head = z > 0.40 and (y < -0.17 or skull < 1.35)
+    if is_head:
+        stripe = head_stripes(x, y, z)
     elif y > 0.30 and z > 0.28:  # cola: anillos
         stripe = math.sin((z + y) * 48)
     elif z < 0.22:  # patas: bandas horizontales
@@ -257,7 +271,10 @@ def fur_color(p):
         stripe = math.sin(y * 48 + math.sin(z * 16) * 1.8 + ax * 8)
     # Borde irregular, como mechones de pelo, y rayas nítidas
     stripe += noise.noise(Vector((x, y, z)) * 55.0) * 0.35
-    dark = smoothstep(0.28, 0.48, stripe) * 0.92
+    if is_head:  # en la cabeza las líneas son más finas
+        dark = smoothstep(0.5, 0.68, stripe) * 0.9
+    else:
+        dark = smoothstep(0.28, 0.48, stripe) * 0.92
     base = mix(TAN, TAN_BACK, smoothstep(0.25, 0.40, z) * smoothstep(0.12, 0.0, ax))
     color = mix(base, DARK, dark)
 
@@ -352,12 +369,12 @@ def bake_fur(low, hi):
 
     # 2) Normales: relieve fino de mechones sobre la malla densa
     fur = bpy.data.textures.new("FurStrands", "CLOUDS")
-    fur.noise_scale = 0.012
+    fur.noise_scale = 0.008
     fur.noise_depth = 2
     disp = hi.modifiers.new("FurDisplace", "DISPLACE")
     disp.texture = fur
     disp.texture_coords = "LOCAL"
-    disp.strength = 0.0016
+    disp.strength = 0.0022
     run_bake(normal_node, "NORMAL", normal_space="TANGENT")
 
     os.makedirs(TEXTURES_DIR, exist_ok=True)
@@ -378,7 +395,7 @@ def paint_fur(body):
         p = body.matrix_world @ v.co
         c = fur_color(p)
         # Grano fino de pelo: variación sutil de brillo
-        grain = 1.0 + noise.noise(Vector((p.x * 260, p.y * 260, p.z * 90))) * 0.10
+        grain = 1.0 + noise.noise(Vector((p.x * 320, p.y * 320, p.z * 110))) * 0.14
         attr.data[v.index].color = (c[0] * grain, c[1] * grain, c[2] * grain, 1.0)
     body.data.materials.append(make_material("Fur", TAN, roughness=0.85, use_vertex_color=True))
 
