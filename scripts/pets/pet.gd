@@ -52,7 +52,7 @@ func _process(delta: float) -> void:
 	# Al girar, la cola y las orejas se van hacia afuera por la fuerza centrífuga
 	if springs:
 		var side := global_basis.x.normalized()
-		var centrifugal := side * clampf(-_spin_velocity * 0.15, -1.2, 1.2)
+		var centrifugal := side * clampf(-_spin_velocity * 0.05, -0.4, 0.4)
 		_flick = _flick.move_toward(Vector3.ZERO, 12.0 * delta)
 		springs.external_force = centrifugal + _flick
 
@@ -120,7 +120,7 @@ func set_sleeping(value: bool) -> void:
 # ----------------------------------------------------------------------------
 ## Al tocarla, la cola da un latigazo hacia un lado (impulso físico).
 func _flick_tail() -> void:
-	_flick = global_basis.x.normalized() * (1.2 if randf() < 0.5 else -1.2)
+	_flick = global_basis.x.normalized() * (0.4 if randf() < 0.5 else -0.4)
 
 
 ## Cola con resortes: sigue la animación, con un poco de inercia y rebote.
@@ -134,7 +134,7 @@ func _setup_springs() -> void:
 
 	# Cola (6 huesos): firme en la base y cada vez más suelta hacia la punta,
 	# para que el movimiento se propague como un látigo suave.
-	_spring(0, "Tail.1", "Tail.6", 3.5, 0.35, 0.02)
+	_spring(0, "Tail.1", "Tail.6", 7.0, 0.6, 0.0)
 	springs.set_stiffness_damping_curve(0, _curve(1.0, 0.3))
 	springs.set_drag_damping_curve(0, _curve(1.0, 0.7))
 	springs.set_gravity_damping_curve(0, _curve(0.2, 1.0))  # solo la punta cede un poco al peso
