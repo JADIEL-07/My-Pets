@@ -67,7 +67,7 @@ def tail(name):
     curve = bpy.data.curves.new(name, "CURVE")
     curve.dimensions = "3D"
     spline = curve.splines.new("BEZIER")
-    pts = [(0, 0.30, 0.30), (0, 0.40, 0.40), (0, 0.44, 0.56), (-0.01, 0.40, 0.68), (-0.04, 0.32, 0.72)]
+    pts = [(0, 0.24, 0.30), (0, 0.38, 0.38), (0, 0.44, 0.56), (-0.01, 0.40, 0.68), (-0.04, 0.32, 0.72)]
     spline.bezier_points.add(len(pts) - 1)
     for bp, p in zip(spline.bezier_points, pts):
         bp.co = p
@@ -115,12 +115,57 @@ def make_material(name, color, roughness=0.6, use_vertex_color=False, emission=0
 # ----------------------------------------------------------------------------
 # Cuerpo (todas las piezas se fusionan en una sola malla orgánica)
 # ----------------------------------------------------------------------------
+# Una metaball aislada de radio R produce una superficie de ~0.574 R
+META_SURFACE = 0.574
+
+
+def metaball_body():
+    """Torso, cuello y patas como metaballs: se funden en una forma orgánica
+    continua (muslos, codos, tobillos) en vez de piezas sueltas."""
+    mb = bpy.data.metaballs.new("BodyMeta")
+    mb.resolution = 0.006
+    obj = bpy.data.objects.new("BodyMeta", mb)
+    bpy.context.collection.objects.link(obj)
+
+    def blob(co, radii, stiffness=2.0):
+        """radii: radios de la superficie deseada (x, y, z) en metros."""
+        r = max(radii) / META_SURFACE
+        e = mb.elements.new()
+        e.type = "ELLIPSOID"
+        e.co = co
+        e.radius = r
+        e.size_x, e.size_y, e.size_z = (radii[0] / max(radii), radii[1] / max(radii), radii[2] / max(radii))
+        e.stiffness = stiffness
+
+    # Torso: pecho alto, cintura y cadera redondeada
+    blob((0, -0.12, 0.30), (0.105, 0.11, 0.125))
+    blob((0, 0.03, 0.285), (0.10, 0.13, 0.105))
+    blob((0, 0.18, 0.28), (0.105, 0.10, 0.11))
+    # Cuello que sube hacia la cabeza
+    blob((0, -0.20, 0.38), (0.08, 0.08, 0.09))
+    for s in (-1, 1):
+        # Pata delantera: hombro -> codo -> muñeca -> pata
+        x = s * 0.075
+        blob((x, -0.13, 0.22), (0.055, 0.06, 0.07))
+        blob((x, -0.14, 0.14), (0.04, 0.042, 0.05))
+        blob((x, -0.145, 0.075), (0.036, 0.038, 0.04))
+        blob((x, -0.155, 0.028), (0.042, 0.052, 0.028))
+        # Pata trasera: muslo grande -> corvejón hacia atrás -> pata
+        x = s * 0.08
+        blob((x, 0.19, 0.21), (0.065, 0.085, 0.095))
+        blob((x, 0.235, 0.115), (0.04, 0.042, 0.05))
+        blob((x, 0.225, 0.065), (0.035, 0.037, 0.04))
+        blob((x, 0.205, 0.028), (0.042, 0.052, 0.028))
+
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    return bpy.context.active_object
+
+
 def build_body():
-    parts = []
-    # Torso y pecho
-    parts.append(sphere("Torso", (0, 0.06, 0.27), (0.15, 0.27, 0.14)))
-    parts.append(sphere("Chest", (0, -0.15, 0.31), (0.135, 0.13, 0.16)))
-    parts.append(sphere("Neck", (0, -0.24, 0.40), (0.10, 0.09, 0.11)))
+    parts = [metaball_body()]
     # Cabeza grande estilo chibi
     parts.append(sphere("Head", (0, -0.30, 0.53), (0.165, 0.15, 0.145)))
     for s in (-1, 1):
@@ -129,28 +174,22 @@ def build_body():
     for s in (-1, 1):  # almohadillas de los bigotes
         parts.append(sphere(f"WhiskerPad{s}", (s * 0.028, -0.44, 0.468), (0.038, 0.03, 0.032)))
     parts.append(sphere("Chin", (0, -0.425, 0.442), (0.035, 0.03, 0.025)))
-    # Orejas
+    # Orejas: triángulos anchos y planos (no conos delgados)
     for s in (-1, 1):
-        parts.append(cone(f"Ear{s}", (s * 0.105, -0.27, 0.665), 0.062, 0.12, (-0.15, s * 0.42, 0)))
-    # Patas y almohadillas
+        ear = cone(f"Ear{s}", (s * 0.10, -0.27, 0.645), 0.074, 0.095, (-0.25, s * 0.38, 0))
+        ear.scale = (1, 0.5, 1)
+        parts.append(ear)
+    # Deditos al frente de cada pata
     for s in (-1, 1):
-        for y, z, h in ((-0.14, 0.12, 0.24), (0.22, 0.12, 0.24)):
-            parts.append(cylinder(f"Leg{s}{y}", (s * 0.085, y, z), 0.046, h))
-            parts.append(sphere(f"Paw{s}{y}", (s * 0.085, y - 0.015, 0.028), (0.058, 0.068, 0.034)))
-            # Deditos al frente de cada pata
+        for x, y in ((s * 0.075, -0.155), (s * 0.08, 0.205)):
             for t in (-1, 0, 1):
-                parts.append(sphere(f"Toe{s}{y}{t}", (s * 0.085 + t * 0.026, y - 0.068, 0.024), (0.021, 0.024, 0.022), 16))
-        parts.append(sphere(f"Hip{s}", (s * 0.075, 0.22, 0.25), (0.08, 0.11, 0.12)))
-        parts.append(sphere(f"Shoulder{s}", (s * 0.075, -0.13, 0.27), (0.07, 0.08, 0.11)))
+                parts.append(sphere(f"Toe{s}{y}{t}", (x + t * 0.022, y - 0.042, 0.02), (0.018, 0.02, 0.019), 16))
     parts.append(tail("Tail"))
     # Mechones de pelo en las mejillas (como en la referencia)
     for s in (-1, 1):
-        for dz, tilt, length in ((0.03, 0.25, 0.07), (0.0, 0.0, 0.08), (-0.03, -0.3, 0.065)):
-            parts.append(cone(f"CheekTuft{s}{dz}", (s * 0.175, -0.34, 0.47 + dz), 0.03, length,
+        for dz, tilt, length in ((0.02, 0.25, 0.05), (-0.02, -0.25, 0.045)):
+            parts.append(cone(f"CheekTuft{s}{dz}", (s * 0.17, -0.34, 0.47 + dz), 0.028, length,
                               (0, s * (math.pi / 2 - 0.35), tilt * s)))
-    # Pelaje esponjoso del pecho
-    for x, z, r in ((0, 0.38, 0.06), (-0.045, 0.34, 0.05), (0.045, 0.34, 0.05), (0, 0.30, 0.05)):
-        parts.append(sphere(f"ChestFluff{x}{z}", (x, -0.235, z), (r, r * 0.8, r), 16))
 
     bpy.ops.object.select_all(action="DESELECT")
     for p in parts:
@@ -313,7 +352,7 @@ BONES = [
     ("Ear.R", (0.10, -0.27, 0.62), (0.13, -0.27, 0.72), "Head"),
     ("Eye.L", (-0.068, -0.41, 0.551), (-0.068, -0.41, 0.561), "Head"),
     ("Eye.R", (0.068, -0.41, 0.551), (0.068, -0.41, 0.561), "Head"),
-    ("Tail.1", (0, 0.30, 0.30), (0, 0.40, 0.40), "Hips"),
+    ("Tail.1", (0, 0.24, 0.30), (0, 0.40, 0.40), "Hips"),
     ("Tail.2", (0, 0.40, 0.40), (0, 0.44, 0.56), "Tail.1"),
     ("Tail.3", (0, 0.44, 0.56), (-0.01, 0.40, 0.68), "Tail.2"),
     ("Tail.4", (-0.01, 0.40, 0.68), (-0.04, 0.32, 0.73), "Tail.3"),
