@@ -407,9 +407,9 @@ def build_whiskers():
             sp = curve.splines.new("BEZIER")
             sp.bezier_points.add(2)
             pts = [
-                (s * 0.05, -0.452, 0.472 + dz),
-                (s * 0.13, -0.445, 0.478 + dz + spread * 0.6),
-                (s * 0.21, -0.415, 0.47 + dz + spread * 1.6),
+                (s * 0.05, -0.456, 0.472 + dz),  # raíz dentro de la almohadilla
+                (s * 0.14, -0.478, 0.478 + dz + spread * 0.6),  # por delante de la mejilla
+                (s * 0.25, -0.455, 0.47 + dz + spread * 1.6),  # la punta pasa el borde de la cara
             ]
             for bp, co in zip(sp.bezier_points, pts):
                 bp.co = co
