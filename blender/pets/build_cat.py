@@ -126,7 +126,9 @@ def build_body():
     for s in (-1, 1):
         parts.append(sphere(f"Cheek{s}", (s * 0.095, -0.36, 0.48), (0.085, 0.075, 0.07)))
     parts.append(sphere("Muzzle", (0, -0.425, 0.475), (0.065, 0.045, 0.045)))
-    parts.append(sphere("Chin", (0, -0.40, 0.44), (0.045, 0.04, 0.03)))
+    for s in (-1, 1):  # almohadillas de los bigotes
+        parts.append(sphere(f"WhiskerPad{s}", (s * 0.028, -0.44, 0.468), (0.038, 0.03, 0.032)))
+    parts.append(sphere("Chin", (0, -0.425, 0.442), (0.035, 0.03, 0.025)))
     # Orejas
     for s in (-1, 1):
         parts.append(cone(f"Ear{s}", (s * 0.105, -0.27, 0.665), 0.062, 0.12, (-0.15, s * 0.42, 0)))
@@ -235,22 +237,55 @@ def build_face():
     pupil = make_material("Pupil", (0.01, 0.01, 0.012), roughness=0.1)
     shine = make_material("Shine", (1, 1, 1), emission=3.0)
     nose_mat = make_material("Nose", (0.75, 0.33, 0.30), roughness=0.4)
-    parts = []
+    parts = {"Head": [], "Eye.L": [], "Eye.R": []}
     for s in (-1, 1):
+        side = "Eye.L" if s < 0 else "Eye.R"
         eye = sphere(f"Eye{'L' if s < 0 else 'R'}", (s * 0.068, -0.404, 0.556), (0.05, 0.032, 0.054), 40)
         eye.data.materials.append(iris)
         pup = sphere(f"Pupil{'L' if s < 0 else 'R'}", (s * 0.068, -0.428, 0.554), (0.034, 0.012, 0.039), 32)
         pup.data.materials.append(pupil)
         hi = sphere(f"Shine{'L' if s < 0 else 'R'}", (s * 0.068 + 0.015, -0.438, 0.575), (0.011, 0.004, 0.011), 16)
         hi.data.materials.append(shine)
-        parts += [eye, pup, hi]
+        parts[side] += [eye, pup, hi]
     nose = sphere("Nose", (0, -0.468, 0.497), (0.017, 0.011, 0.011), 16)
     nose.data.materials.append(nose_mat)
-    parts.append(nose)
-    for p in parts:
-        bpy.context.view_layer.objects.active = p
-        bpy.ops.object.shade_smooth()
+    parts["Head"].append(nose)
+    for objs in parts.values():
+        for p in objs:
+            bpy.context.view_layer.objects.active = p
+            bpy.ops.object.shade_smooth()
+    parts["Head"].append(build_whiskers())
     return parts
+
+
+def build_whiskers():
+    """Tres bigotes por lado, curvos y delgados."""
+    curve = bpy.data.curves.new("Whiskers", "CURVE")
+    curve.dimensions = "3D"
+    curve.bevel_depth = 0.0016
+    curve.bevel_resolution = 1
+    for s in (-1, 1):
+        for dz, spread in ((0.012, 0.03), (0.0, 0.0), (-0.012, -0.035)):
+            sp = curve.splines.new("BEZIER")
+            sp.bezier_points.add(2)
+            pts = [
+                (s * 0.05, -0.452, 0.472 + dz),
+                (s * 0.13, -0.445, 0.478 + dz + spread * 0.6),
+                (s * 0.21, -0.415, 0.47 + dz + spread * 1.6),
+            ]
+            for bp, co in zip(sp.bezier_points, pts):
+                bp.co = co
+                bp.handle_left_type = bp.handle_right_type = "AUTO"
+            sp.bezier_points[-1].radius = 0.3  # más finos en la punta
+    obj = bpy.data.objects.new("Whiskers", curve)
+    bpy.context.collection.objects.link(obj)
+    bpy.ops.object.select_all(action="DESELECT")
+    bpy.context.view_layer.objects.active = obj
+    obj.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    obj = bpy.context.active_object
+    obj.data.materials.append(make_material("Whisker", (0.95, 0.94, 0.92), roughness=0.4))
+    return obj
 
 
 # ----------------------------------------------------------------------------
@@ -265,6 +300,8 @@ BONES = [
     ("Head", (0, -0.25, 0.42), (0, -0.32, 0.62), "Neck"),
     ("Ear.L", (-0.10, -0.27, 0.62), (-0.13, -0.27, 0.72), "Head"),
     ("Ear.R", (0.10, -0.27, 0.62), (0.13, -0.27, 0.72), "Head"),
+    ("Eye.L", (-0.068, -0.41, 0.551), (-0.068, -0.41, 0.561), "Head"),
+    ("Eye.R", (0.068, -0.41, 0.551), (0.068, -0.41, 0.561), "Head"),
     ("Tail.1", (0, 0.30, 0.30), (0, 0.40, 0.40), "Hips"),
     ("Tail.2", (0, 0.40, 0.40), (0, 0.44, 0.56), "Tail.1"),
     ("Tail.3", (0, 0.44, 0.56), (-0.01, 0.40, 0.68), "Tail.2"),
@@ -288,7 +325,7 @@ def build_armature():
         if parent:
             b.parent = arm_data.edit_bones[parent]
             b.use_connect = (Vector(b.parent.tail) - Vector(head)).length < 1e-4
-        b.use_deform = name != "Root"
+        b.use_deform = name not in ("Root", "Eye.L", "Eye.R")
     bpy.ops.object.mode_set(mode="OBJECT")
     return rig
 
@@ -304,17 +341,106 @@ def skin(body, face_parts, rig):
     ):
         print("Pesos automáticos fallaron; usando envolventes.")
         bpy.ops.object.parent_set(type="ARMATURE_ENVELOPE")
-    # Ojos y nariz siguen al hueso de la cabeza
-    for p in face_parts:
-        bpy.ops.object.select_all(action="DESELECT")
-        p.select_set(True)
-        rig.select_set(True)
-        bpy.context.view_layer.objects.active = rig
-        bpy.ops.object.mode_set(mode="POSE")
-        rig.data.bones.active = rig.data.bones["Head"]
-        bpy.ops.object.mode_set(mode="OBJECT")
-        p.select_set(True)
-        bpy.ops.object.parent_set(type="BONE", keep_transform=True)
+    # Ojos (hueso propio para parpadear), nariz y bigotes (cabeza)
+    for bone, objs in face_parts.items():
+        for p in objs:
+            bpy.ops.object.select_all(action="DESELECT")
+            p.select_set(True)
+            rig.select_set(True)
+            bpy.context.view_layer.objects.active = rig
+            bpy.ops.object.mode_set(mode="POSE")
+            rig.data.bones.active = rig.data.bones[bone]
+            bpy.ops.object.mode_set(mode="OBJECT")
+            p.select_set(True)
+            bpy.ops.object.parent_set(type="BONE", keep_transform=True)
+
+
+# ----------------------------------------------------------------------------
+# Animaciones (24 fps). Cada una es una acción que Godot importa por nombre.
+# ----------------------------------------------------------------------------
+def key(rig, bone, path, frames):
+    """frames: lista de (frame, valor) para rotation_euler / scale / location."""
+    pb = rig.pose.bones[bone]
+    pb.rotation_mode = "XYZ"
+    for frame, value in frames:
+        setattr(pb, path, value)
+        pb.keyframe_insert(path, frame=frame)
+
+
+def blink(rig, start):
+    for eye in ("Eye.L", "Eye.R"):
+        key(rig, eye, "scale", [(start, (1, 1, 1)), (start + 2, (1, 0.1, 1)), (start + 4, (1, 1, 1))])
+
+
+def anim_idle(rig):
+    # Respiración suave
+    key(rig, "Spine", "scale", [(1, (1, 1, 1)), (36, (1.035, 1, 1.035)), (72, (1, 1, 1))])
+    # Cola que se mece de lado a lado
+    key(rig, "Tail.1", "rotation_euler", [(1, (0, 0, -0.12)), (36, (0, 0, 0.12)), (72, (0, 0, -0.12))])
+    key(rig, "Tail.3", "rotation_euler", [(1, (0, 0, 0.2)), (36, (0, 0, -0.2)), (72, (0, 0, 0.2))])
+    # Ladea un poco la cabeza, como en la referencia
+    key(rig, "Head", "rotation_euler", [(1, (0, 0, 0.06)), (36, (0, 0, 0.12)), (72, (0, 0, 0.06))])
+    # Movimiento de oreja y parpadeo
+    key(rig, "Ear.R", "rotation_euler", [(44, (0, 0, 0)), (46, (0.35, 0, 0)), (50, (0, 0, 0))])
+    for eye in ("Eye.L", "Eye.R"):
+        key(rig, eye, "scale", [(1, (1, 1, 1)), (72, (1, 1, 1))])
+    blink(rig, 58)
+
+
+def anim_blink(rig):
+    blink(rig, 1)
+
+
+def anim_happy(rig):
+    # Saltito, cola agitada, cabeza ladeada y ojos entrecerrados de felicidad
+    key(rig, "Root", "location", [(1, (0, 0, 0)), (8, (0, 0, 0)), (13, (0, 0.05, 0)), (18, (0, 0, 0)), (36, (0, 0, 0))])
+    wag = [(f, (0, 0, 0.45 if i % 2 else -0.45)) for i, f in enumerate(range(1, 37, 5))]
+    key(rig, "Tail.2", "rotation_euler", wag)
+    key(rig, "Head", "rotation_euler", [(1, (0, 0, 0)), (10, (0, 0, 0.25)), (28, (0, 0, 0.25)), (36, (0, 0, 0))])
+    for eye in ("Eye.L", "Eye.R"):
+        key(rig, eye, "scale", [(1, (1, 1, 1)), (8, (1, 0.35, 1)), (28, (1, 0.35, 1)), (36, (1, 1, 1))])
+    for ear in ("Ear.L", "Ear.R"):
+        key(rig, ear, "rotation_euler", [(1, (0, 0, 0)), (10, (0.25, 0, 0)), (28, (0.25, 0, 0)), (36, (0, 0, 0))])
+
+
+def anim_sleep(rig):
+    # Cabeza caída, ojos cerrados, cola baja y respiración lenta
+    key(rig, "Neck", "rotation_euler", [(1, (0.45, 0, 0)), (96, (0.45, 0, 0))])
+    key(rig, "Head", "rotation_euler", [(1, (0.3, 0, 0.1)), (48, (0.35, 0, 0.1)), (96, (0.3, 0, 0.1))])
+    key(rig, "Tail.1", "rotation_euler", [(1, (-0.9, 0, 0)), (96, (-0.9, 0, 0))])
+    key(rig, "Tail.2", "rotation_euler", [(1, (-0.6, 0, 0)), (96, (-0.6, 0, 0))])
+    key(rig, "Spine", "scale", [(1, (1, 1, 1)), (48, (1.05, 1, 1.05)), (96, (1, 1, 1))])
+    for eye in ("Eye.L", "Eye.R"):
+        key(rig, eye, "scale", [(1, (1, 0.08, 1)), (96, (1, 0.08, 1))])
+    for ear in ("Ear.L", "Ear.R"):
+        key(rig, ear, "rotation_euler", [(1, (-0.3, 0, 0)), (96, (-0.3, 0, 0))])
+
+
+ANIMATIONS = {"Idle": anim_idle, "Blink": anim_blink, "Happy": anim_happy, "Sleep": anim_sleep}
+
+
+def reset_pose(rig):
+    for pb in rig.pose.bones:
+        pb.location = (0, 0, 0)
+        pb.rotation_mode = "XYZ"
+        pb.rotation_euler = (0, 0, 0)
+        pb.scale = (1, 1, 1)
+
+
+def build_animations(rig):
+    rig.animation_data_create()
+    for name, fn in ANIMATIONS.items():
+        reset_pose(rig)
+        action = bpy.data.actions.new(name)
+        action.use_fake_user = True
+        rig.animation_data.action = action
+        fn(rig)
+        track = rig.animation_data.nla_tracks.new()
+        track.name = name
+        track.strips.new(name, 1, action)
+        track.mute = True
+        rig.animation_data.action = None
+    reset_pose(rig)
 
 
 # ----------------------------------------------------------------------------
@@ -362,10 +488,12 @@ def main():
     face = build_face()
     rig = build_armature()
     skin(body, face, rig)
+    build_animations(rig)
 
     os.makedirs(os.path.dirname(GLB_OUT), exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND_OUT)
-    bpy.ops.export_scene.gltf(filepath=GLB_OUT, export_format="GLB", export_skins=True, export_animations=True)
+    bpy.ops.export_scene.gltf(filepath=GLB_OUT, export_format="GLB", export_skins=True, export_animations=True,
+                              export_animation_mode="ACTIONS")
     print(f"Caras del cuerpo: {len(body.data.polygons)}")
 
     if "--render" in sys.argv:

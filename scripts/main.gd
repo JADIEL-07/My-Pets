@@ -17,6 +17,7 @@ var swipe_start := Vector2.ZERO
 @onready var title_label: Label = $UI/Title
 @onready var action_button: Button = $UI/ActionButton
 @onready var tab_bar: HBoxContainer = $UI/TabBar
+@onready var pet: Pet = $Pet
 
 
 func _ready() -> void:
@@ -41,6 +42,8 @@ func _ready() -> void:
 
 func go_to_room(index: int) -> void:
 	rooms[current].on_exit()
+	if pet.sleeping:  # al salir del dormitorio la luz se enciende y despierta
+		pet.set_sleeping(false)
 	rooms[current].visible = false
 	current = index
 	rooms[current].visible = true
@@ -62,6 +65,9 @@ func _on_action_pressed() -> void:
 	var room := rooms[current]
 	if room.has_method("toggle_lights"):
 		room.toggle_lights()
+		pet.set_sleeping(not room.get("lights_on"))
+	else:
+		pet.happy()
 	# TODO: conectar con las estadísticas de la mascota (hambre, higiene, energía, diversión).
 
 

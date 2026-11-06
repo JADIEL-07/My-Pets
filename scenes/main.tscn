@@ -1,6 +1,8 @@
 [gd_scene load_steps=6 format=3]
 
 [ext_resource type="Script" path="res://scripts/main.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/pets/pet.gd" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/pets/cat.glb" id="3"]
 
 [sub_resource type="Environment" id="env"]
 background_mode = 1
@@ -8,13 +10,6 @@ background_color = Color(0.15, 0.15, 0.2, 1)
 ambient_light_source = 2
 ambient_light_color = Color(1, 1, 1, 1)
 ambient_light_energy = 0.4
-
-[sub_resource type="CapsuleMesh" id="pet_mesh"]
-radius = 0.45
-height = 1.4
-
-[sub_resource type="StandardMaterial3D" id="pet_mat"]
-albedo_color = Color(1, 0.6, 0.2, 1)
 
 [sub_resource type="LabelSettings" id="title_settings"]
 font_size = 56
@@ -33,10 +28,11 @@ fov = 60.0
 
 [node name="Rooms" type="Node3D" parent="."]
 
-[node name="Pet" type="MeshInstance3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7, 0.8)
-mesh = SubResource("pet_mesh")
-surface_material_override/0 = SubResource("pet_mat")
+[node name="Pet" type="Node3D" parent="."]
+transform = Transform3D(2.2, 0, 0, 0, 2.2, 0, 0, 0, 2.2, 0, 0, 0.8)
+script = ExtResource("2")
+
+[node name="Cat" parent="Pet" instance=ExtResource("3")]
 
 [node name="UI" type="CanvasLayer" parent="."]
 
