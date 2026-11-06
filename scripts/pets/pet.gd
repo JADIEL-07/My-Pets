@@ -2,7 +2,7 @@ class_name Pet
 extends Node3D
 ## Mascota principal: reproduce las animaciones del modelo de Blender
 ## (Idle, Blink, Happy, Sleep), se puede girar 360° arrastrando el dedo.
-## La cabeza y el cuerpo son rígidos; la cola apenas se mueve.
+## La cabeza y el cuerpo son rígidos; la cola se mueve poco y se rezaga al girarla.
 
 const LOOPING := ["Idle", "Sleep"]
 
@@ -19,6 +19,7 @@ const HIT_CENTER := Vector3(0, 0.38, 0)
 
 var sleeping := false
 var anim: AnimationPlayer
+var tail_sway: TailSway
 
 var _spin_velocity := 0.0
 var _dragging := false
@@ -32,6 +33,9 @@ func _ready() -> void:
 			anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 	anim.play("Idle")
 	_setup_hitbox()
+	# La cola se rezaga un poco cuando la giras
+	tail_sway = TailSway.new()
+	find_child("Skeleton3D", true, false).add_child(tail_sway)
 
 
 func _process(delta: float) -> void:
@@ -45,6 +49,7 @@ func _process(delta: float) -> void:
 		# Después de un rato vuelve a mirar a la cámara
 		if _idle_time > RETURN_DELAY and absf(_spin_velocity) < 0.05:
 			rotation.y = lerp_angle(rotation.y, 0.0, RETURN_SPEED * delta)
+	tail_sway.spin_velocity = _spin_velocity
 
 
 # ----------------------------------------------------------------------------
