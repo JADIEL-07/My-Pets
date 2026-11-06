@@ -161,11 +161,11 @@ def metaball_body():
         blob((x, -0.14, 0.14), (0.04, 0.042, 0.05))
         blob((x, -0.145, 0.075), (0.036, 0.038, 0.04))
         blob((x, -0.155, 0.028), (0.042, 0.052, 0.028))
-        # Pata trasera: muslo grande -> corvejón hacia atrás -> pata
+        # Pata trasera: muslo -> corvejón hacia atrás -> pata
         x = s * 0.08
-        blob((x, 0.19, 0.21), (0.065, 0.085, 0.095))
-        blob((x, 0.235, 0.115), (0.04, 0.042, 0.05))
-        blob((x, 0.225, 0.065), (0.035, 0.037, 0.04))
+        blob((x, 0.19, 0.215), (0.052, 0.068, 0.078))
+        blob((x, 0.228, 0.115), (0.036, 0.038, 0.045))
+        blob((x, 0.22, 0.065), (0.033, 0.035, 0.038))
         blob((x, 0.205, 0.028), (0.042, 0.052, 0.028))
 
     bpy.ops.object.select_all(action="DESELECT")
