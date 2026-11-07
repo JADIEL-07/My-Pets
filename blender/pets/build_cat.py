@@ -694,7 +694,37 @@ def anim_sleep(rig):
         key(rig, bone, "rotation_euler", keys)
 
 
-ANIMATIONS = {"Idle": anim_idle, "Blink": anim_blink, "Happy": anim_happy, "Sleep": anim_sleep}
+def anim_lie(rig):
+    """Acostada a dormir (sobre la cama): cuerpo abajo, patas delanteras al frente,
+    traseras recogidas, cola rodeando el cuerpo y ojos cerrados."""
+    end = 121
+    pose = {
+        "FrontLeg": (1.45, 0, 0), "FrontPaw": (-0.2, 0, 0),
+        "BackLeg": (1.6, 0, 0), "BackPaw": (-1.8, 0, 0),
+    }
+    for part, rot in pose.items():
+        for side in ("L", "R"):
+            key(rig, f"{part}.{side}", "rotation_euler", [(1, rot), (end, rot)])
+    key(rig, "Root", "location", [(1, (0, -0.17, 0)), (end, (0, -0.17, 0))])
+    key(rig, "Neck", "rotation_euler", [(1, (0.15, 0, 0)), (end, (0.15, 0, 0))])
+    key(rig, "Head", "rotation_euler", [(1, (-0.05, 0, 0.15)), (end, (-0.05, 0, 0.15))])
+    for eye in ("Eye.L", "Eye.R"):
+        key(rig, eye, "scale", [(1, EYE_CLOSED), (end, EYE_CLOSED)])
+    lids(rig, [(1, (1, 1, 1), 0), (end, (1, 1, 1), 0)])
+    for ear in ("Ear.L", "Ear.R"):
+        key(rig, ear, "rotation_euler", [(1, (-0.15, 0, 0)), (end, (-0.15, 0, 0))])
+    # Cola: baja desde la cadera y se enrosca hacia un lado del cuerpo;
+    # solo la punta se mueve muy despacio
+    curl = [(-1.15, 0, 0.3), (-0.3, 0, 0.5), (0, 0, 0.55), (0, 0, 0.55), (0, 0, 0.5), (0, 0, 0.45)]
+    for i, (bone, rot) in enumerate(zip(TAIL_BONES, curl)):
+        keys = []
+        for f in range(1, end + 1, 6):
+            wiggle = 0.03 * math.sin(2 * math.pi * (f - 1) / (end - 1)) if i >= 4 else 0.0
+            keys.append((f, (rot[0], rot[1], rot[2] + wiggle)))
+        key(rig, bone, "rotation_euler", keys)
+
+
+ANIMATIONS = {"Idle": anim_idle, "Blink": anim_blink, "Happy": anim_happy, "Sleep": anim_sleep, "Lie": anim_lie}
 
 
 def reset_pose(rig):

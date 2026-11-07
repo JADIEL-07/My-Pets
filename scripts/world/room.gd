@@ -9,6 +9,8 @@ extends Node3D
 @export var wall_color := Color(0.95, 0.9, 0.8)
 ## Si la mascota se puede girar 360° en esta sala.
 @export var allows_spin := true
+## Si la mascota se puede levantar y arrastrar por la sala.
+@export var allows_move := false
 
 const WIDTH := 6.0
 const DEPTH := 5.0
@@ -48,6 +50,12 @@ func on_enter() -> void:
 
 func on_exit() -> void:
 	pass
+
+
+## Al soltar la mascota en 'point', ¿cae en un lugar especial (cama, etc.)?
+## Devuelve {"position": Vector3, "rotation": float} o vacío si es suelo normal.
+func drop_spot(_point: Vector3) -> Dictionary:
+	return {}
 
 
 func add_box(node_name: String, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:

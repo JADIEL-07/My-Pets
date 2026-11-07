@@ -4,7 +4,7 @@ extends Node3D
 ## (Idle, Blink, Happy, Sleep), se puede girar 360° arrastrando el dedo.
 ## La cabeza y el cuerpo son rígidos; la cola se mueve poco y se rezaga al girarla.
 
-const LOOPING := ["Idle", "Sleep"]
+const LOOPING := ["Idle", "Sleep", "Lie"]
 
 # Giro 360
 const SPIN_SENSITIVITY := 0.012  # radianes por píxel arrastrado
@@ -13,21 +13,33 @@ const MAX_SPIN_SPEED := 9.0  # rad/s, ~1.5 vueltas por segundo como máximo
 const RETURN_DELAY := 4.0  # segundos sin tocarla antes de volver a mirar al frente
 const RETURN_SPEED := 2.5
 
+# Arrastrar por la sala
+const CARRY_HEIGHT := 0.5  # qué tan alto se levanta mientras la llevas
+const CARRY_FOLLOW := 14.0  # qué tan rápido sigue al dedo
+const JUMP_HEIGHT := 0.45  # altura del saltito al soltarla
+const JUMP_TIME := 0.4
+
 # Zona tocable (en coordenadas del modelo, sin escalar)
 const HIT_SIZE := Vector3(0.45, 0.8, 0.9)
 const HIT_CENTER := Vector3(0, 0.38, 0)
 
 var sleeping := false
 var spin_enabled := true
+var carrying := false
+var on_bed := false
 var anim: AnimationPlayer
 var tail_sway: TailSway
 
 var _spin_velocity := 0.0
 var _dragging := false
 var _idle_time := 0.0
+var _home_position: Vector3
+var _carry_target: Vector3
+var _move_tween: Tween
 
 
 func _ready() -> void:
+	_home_position = position
 	anim = find_child("AnimationPlayer", true, false)
 	for anim_name in LOOPING:
 		if anim.has_animation(anim_name):
@@ -40,6 +52,11 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	if carrying:
+		position = position.lerp(_carry_target, 1.0 - exp(-CARRY_FOLLOW * delta))
+	if not spin_enabled:
+		tail_sway.spin_velocity = 0.0
+		return
 	if _dragging:
 		_idle_time = 0.0
 	else:
@@ -100,7 +117,7 @@ func poke() -> void:
 		anim.play("Blink", 0.1)  # medio despierta
 		await anim.animation_finished
 		if sleeping:
-			anim.play("Sleep", 0.2)
+			anim.play("Lie" if on_bed else "Sleep", 0.2)
 	else:
 		happy()
 
@@ -116,8 +133,76 @@ func happy() -> void:
 
 
 func set_sleeping(value: bool) -> void:
+	if on_bed:
+		return  # en la cama sigue acostada, con o sin luz
 	sleeping = value
 	anim.play("Sleep" if sleeping else "Idle", 0.4)
+
+
+# ----------------------------------------------------------------------------
+# Levantar y llevar a la mascota
+# ----------------------------------------------------------------------------
+func pick_up() -> void:
+	_stop_move()
+	carrying = true
+	on_bed = false
+	sleeping = false
+	_carry_target = position + Vector3(0, CARRY_HEIGHT, 0)
+	anim.play("Idle", 0.2)
+
+
+## 'point' es el punto del suelo bajo el dedo (coordenadas globales).
+func carry_to(point: Vector3) -> void:
+	_carry_target = Vector3(point.x, CARRY_HEIGHT, point.z)
+
+
+## Suelta la mascota: si cae en un lugar especial de la sala (la cama) salta
+## hasta ahí y se acuesta; si no, baja al suelo donde la soltaste.
+func drop(room: Room) -> void:
+	carrying = false
+	var spot := room.drop_spot(position)
+	if spot.is_empty():
+		_jump_to(Vector3(position.x, 0.0, position.z), 0.0, func(): anim.play("Idle", 0.2))
+	else:
+		_jump_to(spot.position, spot.rotation, _lie_down)
+
+
+## Vuelve a su lugar de siempre (al cambiar de sala).
+func reset_to_home() -> void:
+	_stop_move()
+	carrying = false
+	on_bed = false
+	sleeping = false
+	position = _home_position
+	rotation.y = 0.0
+	anim.play("Idle", 0.2)
+
+
+func _lie_down() -> void:
+	on_bed = true
+	sleeping = true
+	anim.play("Lie", 0.5)
+
+
+## Saltito en arco hasta 'target', girando hacia 'facing'.
+func _jump_to(target: Vector3, facing: float, on_landed: Callable) -> void:
+	_stop_move()
+	var peak := maxf(position.y, target.y) + JUMP_HEIGHT
+	_move_tween = create_tween()
+	_move_tween.set_parallel()
+	_move_tween.tween_property(self, "position:x", target.x, JUMP_TIME)
+	_move_tween.tween_property(self, "position:z", target.z, JUMP_TIME)
+	_move_tween.tween_property(self, "rotation:y", facing, JUMP_TIME)
+	_move_tween.tween_property(self, "position:y", peak, JUMP_TIME * 0.45) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_move_tween.chain().tween_property(self, "position:y", target.y, JUMP_TIME * 0.55) \
+		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_move_tween.chain().tween_callback(on_landed)
+
+
+func _stop_move() -> void:
+	if _move_tween:
+		_move_tween.kill()
 
 
 # ----------------------------------------------------------------------------

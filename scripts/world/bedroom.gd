@@ -1,6 +1,14 @@
 extends Room
-## Dormitorio: cama, lámpara y ventana. La luz se puede apagar
-## para que la mascota duerma (como en Talking Tom).
+## Dormitorio: cama, lámpara y ventana. La luz se puede apagar para que la
+## mascota duerma (como en Talking Tom), y se la puede arrastrar hasta la cama
+## para que se acueste a dormir.
+
+# Colchón (en coordenadas de la sala): x 0.6..2.6, z -2.3..0.3, arriba en y 0.8
+const BED_MIN := Vector2(0.55, -2.35)
+const BED_MAX := Vector2(2.65, 0.35)
+# Dónde y cómo queda acostada: sobre el colchón, mirando hacia la cámara
+const BED_SPOT := Vector3(1.6, 0.84, -0.9)
+const BED_FACING := -0.22
 
 var lights_on := true
 
@@ -9,6 +17,8 @@ func _init() -> void:
 	room_name = "Dormitorio"
 	floor_color = Color(0.6, 0.45, 0.35)
 	wall_color = Color(0.7, 0.65, 0.9)
+	allows_spin = false  # aquí arrastrar mueve a la mascota en vez de girarla
+	allows_move = true
 
 
 func _build_props() -> void:
@@ -22,6 +32,12 @@ func _build_props() -> void:
 	add_cylinder("Lamp", 0.25, 0.5, Vector3(-0.1, 0.95, -2.0), Color(1.0, 0.95, 0.6))
 	# Ventana
 	add_box("Window", Vector3(1.6, 1.2, 0.05), Vector3(-1.6, 2.4, -2.38), Color(0.6, 0.8, 1.0))
+
+
+func drop_spot(point: Vector3) -> Dictionary:
+	if point.x >= BED_MIN.x and point.x <= BED_MAX.x and point.z >= BED_MIN.y and point.z <= BED_MAX.y:
+		return {"position": BED_SPOT, "rotation": BED_FACING}
+	return {}
 
 
 func toggle_lights() -> void:

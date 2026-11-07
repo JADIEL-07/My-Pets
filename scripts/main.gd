@@ -16,6 +16,9 @@ var current := 0
 var swipe_start := Vector2.ZERO
 var dragging_pet := false
 var touched_pet := false
+var moving_pet := false
+const CARRY_GRIP_HEIGHT := 0.9  # altura del plano donde "agarra" el dedo
+const ROOM_LIMIT := Vector2(2.5, 2.2)  # hasta dónde se puede llevar (x, z)
 
 @onready var title_label: Label = $UI/Title
 @onready var action_button: Button = $UI/ActionButton
@@ -45,8 +48,9 @@ func _ready() -> void:
 
 func go_to_room(index: int) -> void:
 	rooms[current].on_exit()
-	if pet.sleeping:  # al salir del dormitorio la luz se enciende y despierta
-		pet.set_sleeping(false)
+	# Al cambiar de sala la mascota despierta y vuelve a su lugar
+	pet.reset_to_home()
+	moving_pet = false
 	rooms[current].visible = false
 	current = index
 	rooms[current].visible = true
@@ -83,8 +87,14 @@ func _unhandled_input(event: InputEvent) -> void:
 			swipe_start = event.position
 			touched_pet = pet.is_hit($Camera3D, event.position)
 			dragging_pet = touched_pet and pet.spin_enabled
+			moving_pet = false
 			if dragging_pet:
 				pet.begin_drag()
+			return
+		if moving_pet:  # soltar la mascota que llevabas
+			moving_pet = false
+			touched_pet = false
+			pet.drop(rooms[current])
 			return
 		if dragging_pet:
 			dragging_pet = false
@@ -99,5 +109,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			if absf(dx) > SWIPE_MIN:
 				var step := -1 if dx > 0 else 1
 				go_to_room(wrapi(current + step, 0, rooms.size()))
-	elif event is InputEventScreenDrag and dragging_pet:
-		pet.drag(event.relative.x, get_process_delta_time())
+	elif event is InputEventScreenDrag:
+		if dragging_pet:
+			pet.drag(event.relative.x, get_process_delta_time())
+		elif touched_pet and rooms[current].allows_move:
+			if not moving_pet and event.position.distance_to(swipe_start) > TAP_MAX:
+				moving_pet = true
+				pet.pick_up()
+			if moving_pet:
+				pet.carry_to(_floor_point(event.position))
+
+
+## Punto bajo el dedo, sobre un plano horizontal a la altura donde se agarra.
+func _floor_point(screen_pos: Vector2) -> Vector3:
+	var cam: Camera3D = $Camera3D
+	var plane := Plane(Vector3.UP, CARRY_GRIP_HEIGHT)
+	var hit = plane.intersects_ray(cam.project_ray_origin(screen_pos), cam.project_ray_normal(screen_pos))
+	if hit == null:
+		return pet.position
+	return Vector3(clampf(hit.x, -ROOM_LIMIT.x, ROOM_LIMIT.x), 0.0, clampf(hit.z, -ROOM_LIMIT.y, ROOM_LIMIT.y))
