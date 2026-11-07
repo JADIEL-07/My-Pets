@@ -20,8 +20,8 @@ const JUMP_HEIGHT := 0.45  # altura del saltito al soltarla
 const JUMP_TIME := 0.4
 
 # Zona tocable (en coordenadas del modelo, sin escalar)
-const HIT_SIZE := Vector3(0.45, 0.8, 0.9)
-const HIT_CENTER := Vector3(0, 0.38, 0)
+const HIT_SIZE := Vector3(0.6, 1.0, 0.5)
+const HIT_CENTER := Vector3(0, 0.5, 0)
 
 var sleeping := false
 var spin_enabled := true
