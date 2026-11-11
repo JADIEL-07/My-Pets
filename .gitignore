@@ -17,3 +17,6 @@ Thumbs.db
 
 # Archivos temporales de pruebas
 .tmp/
+
+# Configuración local de MCP (rutas de esta PC)
+.mcp.json
