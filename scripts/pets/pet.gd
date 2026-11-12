@@ -1,4 +1,4 @@
-class_name Pet
+﻿class_name Pet
 extends Node3D
 ## Mascota principal: reproduce las animaciones del modelo de Blender
 ## (Idle, Blink, Happy, Pet, Sleep, Lie), se puede girar 360° arrastrando el dedo.
@@ -9,7 +9,7 @@ signal bed_changed(in_bed: bool)
 
 const LOOPING := ["Idle", "Sleep", "Lie"]
 ## Escala al estar acostada en la cama (la pose "Lie" está hecha para este tamaño)
-const BED_SCALE := 0.9
+const BED_SCALE := 0.7
 
 # Giro 360
 const SPIN_SENSITIVITY := 0.012  # radianes por píxel arrastrado
