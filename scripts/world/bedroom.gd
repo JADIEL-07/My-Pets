@@ -1,44 +1,64 @@
-﻿extends Room
-## Dormitorio: camita de gato, lámpara y ventana. La luz se puede apagar para que
-## la mascota duerma (como en Talking Tom), y se la puede arrastrar hasta la
-## camita para que se acueste hecha bolita.
+extends Room
+## Dormitorio (modelo de Blender: blender/rooms/build_bedroom.py): paredes con
+## huellas, ventana de noche, cuadro, lámparas de gato, cuatro camas y alfombra.
+## La luz se puede apagar para que la mascota duerma (como en Talking Tom), y se
+## la puede arrastrar hasta su cama (la morada con orejas) para que se acueste
+## boca arriba, arropada hasta el cuello.
 
-const CAT_BED := preload("res://assets/models/props/cat_bed.glb")
-# Camita en el suelo (coordenadas de la sala) y radio donde se puede soltar
-const BED_CENTER := Vector3(1.1, 0.0, -1.1)
-const BED_RADIUS := 1.2
-# Dónde y cómo queda acostada: en el centro del cojín, mirando hacia la cámara
-const BED_SPOT := BED_CENTER
-const BED_FACING := -0.2
+const BEDROOM := preload("res://assets/models/rooms/bedroom.glb")
+# Cama de la mascota (coordenadas de la sala): zona donde se puede soltar
+const BED_MIN := Vector2(0.85, -2.45)
+const BED_MAX := Vector2(2.4, -0.55)
+# Dónde queda acostada: el modelo de "Lie" ya la coloca sobre el colchón
+const BED_SPOT := Vector3(1.62, 0.0, -1.5)
+const BED_FACING := 0.0
 
 var lights_on := true
+var _day_blanket: Array[Node3D] = []  # manta estirada (cama vacía)
+var _sleep_blanket: Array[Node3D] = []  # manta que la arropa al dormir
 
 
 func _init() -> void:
 	room_name = "Dormitorio"
-	floor_color = Color(0.6, 0.45, 0.35)
-	wall_color = Color(0.7, 0.65, 0.9)
 	allows_spin = false  # aquí arrastrar mueve a la mascota en vez de girarla
 	allows_move = true
 
 
+## Las paredes y el suelo vienen en el modelo; solo se crea la luz.
+func _build_shell() -> void:
+	room_light = OmniLight3D.new()
+	room_light.name = "RoomLight"
+	room_light.position = Vector3(0, HEIGHT - 0.5, 0.5)
+	room_light.omni_range = 10.0
+	room_light.light_energy = 1.2
+	add_child(room_light)
+
+
 func _build_props() -> void:
-	# Camita de gato (modelo de Blender)
-	var bed: Node3D = CAT_BED.instantiate()
-	bed.name = "CatBed"
-	bed.position = BED_CENTER
-	add_child(bed)
-	# Mesita y lámpara
-	add_box("Nightstand", Vector3(0.7, 0.7, 0.7), Vector3(-0.1, 0.35, -2.0), Color(0.55, 0.4, 0.3))
-	add_cylinder("Lamp", 0.25, 0.5, Vector3(-0.1, 0.95, -2.0), Color(1.0, 0.95, 0.6))
-	# Ventana
-	add_box("Window", Vector3(1.6, 1.2, 0.05), Vector3(-1.6, 2.4, -2.38), Color(0.6, 0.8, 1.0))
+	var model: Node3D = BEDROOM.instantiate()
+	model.name = "BedroomModel"
+	add_child(model)
+	for node in model.find_children("*", "Node3D", true, false):
+		var n := String(node.name)
+		if n.begins_with("PetBed_Sleep"):
+			_sleep_blanket.append(node)
+		elif n.begins_with("PetBed_Blanket"):
+			_day_blanket.append(node)
+	pet_in_bed(false)
 
 
 func drop_spot(point: Vector3) -> Dictionary:
-	if Vector2(point.x - BED_CENTER.x, point.z - BED_CENTER.z).length() <= BED_RADIUS:
+	if point.x >= BED_MIN.x and point.x <= BED_MAX.x and point.z >= BED_MIN.y and point.z <= BED_MAX.y:
 		return {"position": BED_SPOT, "rotation": BED_FACING}
 	return {}
+
+
+## Al acostarse aparece la manta que la arropa; al levantarse, la manta estirada.
+func pet_in_bed(value: bool) -> void:
+	for node in _sleep_blanket:
+		node.visible = value
+	for node in _day_blanket:
+		node.visible = not value
 
 
 func toggle_lights() -> void:

@@ -52,6 +52,11 @@ func on_exit() -> void:
 	pass
 
 
+## La mascota se acostó en la cama de esta sala (true) o se levantó (false).
+func pet_in_bed(_value: bool) -> void:
+	pass
+
+
 ## Al soltar la mascota en 'point', ¿cae en un lugar especial (cama, etc.)?
 ## Devuelve {"position": Vector3, "rotation": float} o vacío si es suelo normal.
 func drop_spot(_point: Vector3) -> Dictionary:

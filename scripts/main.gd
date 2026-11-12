@@ -43,6 +43,7 @@ func _ready() -> void:
 	$UI/PrevButton.pressed.connect(func(): go_to_room(wrapi(current - 1, 0, rooms.size())))
 	$UI/NextButton.pressed.connect(func(): go_to_room(wrapi(current + 1, 0, rooms.size())))
 	action_button.pressed.connect(_on_action_pressed)
+	pet.bed_changed.connect(func(in_bed: bool): rooms[current].pet_in_bed(in_bed))
 	go_to_room(0)
 
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bmbudg5ffegfu"
-path="res://.godot/imported/cat_bed.glb-d8e4e11e7251cfbb8ef34fdde7b6a974.scn"
+uid="uid://otmuenggs5mx"
+path="res://.godot/imported/bedroom.glb-c231965332769314190ab31717583023.scn"
 
 [deps]
 
-source_file="res://assets/models/props/cat_bed.glb"
-dest_files=["res://.godot/imported/cat_bed.glb-d8e4e11e7251cfbb8ef34fdde7b6a974.scn"]
+source_file="res://assets/models/rooms/bedroom.glb"
+dest_files=["res://.godot/imported/bedroom.glb-c231965332769314190ab31717583023.scn"]
 
 [params]
 

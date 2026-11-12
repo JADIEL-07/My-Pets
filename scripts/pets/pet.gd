@@ -4,7 +4,12 @@ extends Node3D
 ## (Idle, Blink, Happy, Pet, Sleep, Lie), se puede girar 360° arrastrando el dedo.
 ## La cabeza y el cuerpo son rígidos; la cola se mueve poco y se rezaga al girarla.
 
+## Se emite al acostarse en la cama (true) y al levantarse (false).
+signal bed_changed(in_bed: bool)
+
 const LOOPING := ["Idle", "Sleep", "Lie"]
+## Escala al estar acostada en la cama (la pose "Lie" está hecha para este tamaño)
+const BED_SCALE := 0.9
 
 # Giro 360
 const SPIN_SENSITIVITY := 0.012  # radianes por píxel arrastrado
@@ -34,12 +39,14 @@ var _spin_velocity := 0.0
 var _dragging := false
 var _idle_time := 0.0
 var _home_position: Vector3
+var _home_scale := 1.0
 var _carry_target: Vector3
 var _move_tween: Tween
 
 
 func _ready() -> void:
 	_home_position = position
+	_home_scale = scale.x
 	anim = find_child("AnimationPlayer", true, false)
 	for anim_name in LOOPING:
 		if anim.has_animation(anim_name):
@@ -155,7 +162,7 @@ func set_sleeping(value: bool) -> void:
 func pick_up() -> void:
 	_stop_move()
 	carrying = true
-	on_bed = false
+	_set_on_bed(false)
 	sleeping = false
 	_carry_target = position + Vector3(0, CARRY_HEIGHT, 0)
 	anim.play("Idle", 0.2)
@@ -181,7 +188,7 @@ func drop(room: Room) -> void:
 func reset_to_home() -> void:
 	_stop_move()
 	carrying = false
-	on_bed = false
+	_set_on_bed(false)
 	sleeping = false
 	position = _home_position
 	rotation.y = 0.0
@@ -189,9 +196,18 @@ func reset_to_home() -> void:
 
 
 func _lie_down() -> void:
-	on_bed = true
+	_set_on_bed(true)
 	sleeping = true
 	anim.play("Lie", 0.5)
+
+
+func _set_on_bed(value: bool) -> void:
+	if on_bed == value:
+		return
+	on_bed = value
+	# En la cama se ve como una mascotita; fuera de ella, a su tamaño normal
+	scale = Vector3.ONE * (BED_SCALE if value else _home_scale)
+	bed_changed.emit(value)
 
 
 ## Saltito en arco hasta 'target', girando hacia 'facing'.
