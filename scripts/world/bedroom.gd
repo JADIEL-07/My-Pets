@@ -15,6 +15,9 @@ const BED_POS := Vector3(1.1, 0.0, -1.5)  # centro de la cama en el suelo
 const BED_SIZE := Vector2(1.46, 2.06)  # ancho (x) y largo (z)
 const BED_LIFT := 0.1  # colchón a 0.6 m; la pose "Lie" se hizo para uno a 0.5 m
 
+const RUG := preload("res://assets/models/props/rug.glb")
+const RUG_POS := Vector3(0.0, 0.0, 0.7)
+
 const PICTURE := preload("res://assets/models/props/picture.glb")
 const PICTURE_POS := Vector3(0.7, 2.1, -2.4)  # pared del fondo, sobre la mesita y la cama
 
@@ -71,6 +74,11 @@ func _build_props() -> void:
 				or n.begins_with("Pillow"):
 			_day_blanket.append(node)
 	pet_in_bed(false)
+	# Alfombra en el centro del cuarto, donde se para la mascota
+	var rug: Node3D = RUG.instantiate()
+	rug.name = "Rug"
+	rug.position = RUG_POS
+	add_child(rug)
 	# Cuadro en la pared del fondo
 	var picture: Node3D = PICTURE.instantiate()
 	picture.name = "Picture"
