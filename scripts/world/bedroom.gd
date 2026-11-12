@@ -15,6 +15,10 @@ const BED_POS := Vector3(1.1, 0.0, -1.5)  # centro de la cama en el suelo
 const BED_SIZE := Vector2(1.46, 2.06)  # ancho (x) y largo (z)
 const BED_LIFT := 0.1  # colchón a 0.6 m; la pose "Lie" se hizo para uno a 0.5 m
 
+const NIGHTSTAND := preload("res://assets/models/props/nightstand.glb")
+const NIGHTSTAND_POS := Vector3(0.0, 0.0, -2.2)  # junto al cabecero, a la izquierda
+const LAMP_OFFSET := Vector3(0, 1.02, 0)  # centro de la pantalla de la lámpara
+
 var lights_on := true
 var _bed: Node3D
 var _day_blanket: Array[Node3D] = []
@@ -57,6 +61,18 @@ func _build_props() -> void:
 		elif n.begins_with("Blanket") or n.begins_with("SheetFold") or n.begins_with("SidePaw"):
 			_day_blanket.append(node)
 	pet_in_bed(false)
+	# Mesita de noche con lámpara, a la izquierda de la cama
+	var stand: Node3D = NIGHTSTAND.instantiate()
+	stand.name = "Nightstand"
+	stand.position = NIGHTSTAND_POS
+	add_child(stand)
+	var lamp := OmniLight3D.new()
+	lamp.name = "LampLight"
+	lamp.light_color = Color(1.0, 0.8, 0.5)
+	lamp.light_energy = 0.6
+	lamp.omni_range = 2.5
+	lamp.position = NIGHTSTAND_POS + LAMP_OFFSET
+	add_child(lamp)
 
 
 ## Soltarla sobre la cama la acuesta (la pose "Lie" ya la coloca en el colchón).
