@@ -46,7 +46,7 @@ func _init() -> void:
 	# La mesita bloquea; la cama se cruza por encima (se puede soltar en ella)
 	blockers = [Rect2(NIGHTSTAND_POS.x - 0.32, NIGHTSTAND_POS.z - 0.27, 0.64, 0.54)]
 	climbables = [{"rect": Rect2(BED_POS.x - BED_SIZE.x / 2, BED_POS.z - BED_SIZE.y / 2, BED_SIZE.x, BED_SIZE.y),
-			"height": 0.75}]
+			"height": 0.3}]
 
 
 func _build_shell() -> void:

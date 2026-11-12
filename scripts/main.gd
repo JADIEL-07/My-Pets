@@ -125,8 +125,8 @@ func _floor_point(screen_pos: Vector2) -> Vector3:
 	var cam: Camera3D = $Camera3D
 	var plane := Plane(Vector3.UP, CARRY_GRIP_HEIGHT)
 	var hit = plane.intersects_ray(cam.project_ray_origin(screen_pos), cam.project_ray_normal(screen_pos))
-	if hit == null:
-		return pet.position
+	if hit == null:  # dedo por encima del horizonte: se queda donde está, sin subir
+		hit = Vector3(pet.position.x, 0.0, pet.position.z)
 	var lim: Vector3 = rooms[current].move_limit
 	var p := Vector3(clampf(hit.x, -lim.x, lim.x), 0.0, clampf(hit.z, lim.y, lim.z))
 	return rooms[current].resolve_carry(p)  # esquiva muebles; 'y' = altura extra

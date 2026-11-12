@@ -20,6 +20,7 @@ const RETURN_SPEED := 2.5
 
 # Arrastrar por la sala
 const CARRY_HEIGHT := 0.5  # qué tan alto se levanta mientras la llevas
+const MAX_CARRY_HEIGHT := 0.9  # tope: nunca sube más que esto al llevarla (no llega al techo)
 const CARRY_FOLLOW := 14.0  # qué tan rápido sigue al dedo
 const SETTLE_TIME := 0.9  # segundos que tarda en bajar suavemente al soltarla
 
@@ -170,7 +171,7 @@ func pick_up() -> void:
 ## 'point' es el punto del suelo bajo el dedo (coordenadas globales); su 'y'
 ## es la altura extra para pasar por encima de un mueble (0 en el suelo).
 func carry_to(point: Vector3) -> void:
-	_carry_target = Vector3(point.x, CARRY_HEIGHT + point.y, point.z)
+	_carry_target = Vector3(point.x, minf(CARRY_HEIGHT + point.y, MAX_CARRY_HEIGHT), point.z)
 
 
 ## Suelta la mascota: si cae en un lugar especial de la sala (la cama) salta

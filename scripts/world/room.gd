@@ -19,7 +19,7 @@ var move_limit := Vector3(WIDTH / 2 - 0.55, -DEPTH / 2 + 0.5, 2.2)
 var blockers: Array[Rect2] = []
 ## Muebles por encima de los que pasa elevándose (p. ej. la cama): {"rect": Rect2, "height": float}
 var climbables: Array[Dictionary] = []
-const PET_HALF := Vector2(0.45, 0.3)  # medio ancho y medio fondo de la mascota
+const PET_HALF := Vector2(0.22, 0.12)  # medio ancho y medio fondo de la mascota
 
 
 ## Ajusta el punto al que se lleva a la mascota: la saca de los muebles que
