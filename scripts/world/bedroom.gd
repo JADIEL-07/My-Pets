@@ -41,6 +41,8 @@ func _init() -> void:
 	room_name = "Dormitorio"
 	allows_spin = false  # aquí arrastrar mueve a la mascota en vez de girarla
 	allows_move = true
+	# Cuarto más estrecho (ROOM_WIDTH): la mascota mide ~0.45 m de cada lado del centro
+	move_limit = Vector3(ROOM_WIDTH / 2 - 0.55, -DEPTH / 2 + 0.5, 2.2)
 
 
 func _build_shell() -> void:

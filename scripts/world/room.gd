@@ -11,6 +11,9 @@ extends Node3D
 @export var allows_spin := true
 ## Si la mascota se puede levantar y arrastrar por la sala.
 @export var allows_move := false
+## Hasta dónde se puede llevar a la mascota (|x|, z mínima, z máxima), ya
+## descontado su tamaño, para que no atraviese las paredes.
+var move_limit := Vector3(WIDTH / 2 - 0.55, -DEPTH / 2 + 0.5, 2.2)
 
 const WIDTH := 6.0
 const DEPTH := 5.0
