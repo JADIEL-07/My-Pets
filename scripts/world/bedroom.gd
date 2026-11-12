@@ -15,6 +15,9 @@ const BED_POS := Vector3(1.1, 0.0, -1.5)  # centro de la cama en el suelo
 const BED_SIZE := Vector2(1.46, 2.06)  # ancho (x) y largo (z)
 const BED_LIFT := 0.1  # colchón a 0.6 m; la pose "Lie" se hizo para uno a 0.5 m
 
+const WINDOW := preload("res://assets/models/props/window.glb")
+const WINDOW_POS := Vector3(-2.1, 2.0, -0.8)  # sobre la pared izquierda (x = -ROOM_WIDTH/2 + 0.1)
+
 const NIGHTSTAND := preload("res://assets/models/props/nightstand.glb")
 const NIGHTSTAND_POS := Vector3(0.0, 0.0, -2.2)  # junto al cabecero, a la izquierda
 const LAMP_OFFSET := Vector3(0, 1.02, 0)  # centro de la pantalla de la lámpara
@@ -68,6 +71,12 @@ func _build_props() -> void:
 				or n.begins_with("Pillow"):
 			_day_blanket.append(node)
 	pet_in_bed(false)
+	# Ventana en la pared izquierda, mirando hacia el cuarto
+	var window: Node3D = WINDOW.instantiate()
+	window.name = "Window"
+	window.position = WINDOW_POS
+	window.rotation.y = PI / 2
+	add_child(window)
 	# Mesita de noche con lámpara, a la izquierda de la cama
 	var stand: Node3D = NIGHTSTAND.instantiate()
 	stand.name = "Nightstand"
