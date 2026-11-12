@@ -1,4 +1,4 @@
-extends Room
+﻿extends Room
 ## Cocina: refrigerador, encimera y, al frente, la mesa con el plato.
 ## La mascota queda detrás de la mesa, como sentada a comer, y aquí no gira.
 
@@ -19,6 +19,6 @@ func _build_props() -> void:
 	add_box("CounterTop", Vector3(2.5, 0.1, 1.0), Vector3(1.6, 1.05, -2.0), Color(0.9, 0.9, 0.9))
 	# Mesa al frente (entre la cámara y la mascota), baja para que se vea
 	# la mascota detrás: el tablero queda por debajo de su barbilla.
-	add_cylinder("Table", 0.6, 0.08, Vector3(0, 0.6, 2.25), Color(0.7, 0.5, 0.35))
-	add_cylinder("TableLeg", 0.08, 0.6, Vector3(0, 0.3, 2.25), Color(0.5, 0.35, 0.25))
-	add_cylinder("Plate", 0.3, 0.04, Vector3(0, 0.66, 2.05), Color(1, 1, 1))
+	add_cylinder("Table", 0.6, 0.08, Vector3(0, 0.42, 2.25), Color(0.7, 0.5, 0.35))
+	add_cylinder("TableLeg", 0.08, 0.42, Vector3(0, 0.21, 2.25), Color(0.5, 0.35, 0.25))
+	add_cylinder("Plate", 0.3, 0.04, Vector3(0, 0.48, 2.05), Color(1, 1, 1))

@@ -9,7 +9,7 @@ signal bed_changed(in_bed: bool)
 
 const LOOPING := ["Idle", "Sleep", "Lie"]
 ## Escala al estar acostada en la cama (la pose "Lie" está hecha para este tamaño)
-const BED_SCALE := 0.7
+const BED_SCALE := 0.55
 
 # Giro 360
 const SPIN_SENSITIVITY := 0.012  # radianes por píxel arrastrado

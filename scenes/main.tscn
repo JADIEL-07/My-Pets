@@ -33,7 +33,7 @@ light_energy = 0.75
 [node name="Rooms" type="Node3D" parent="."]
 
 [node name="Pet" type="Node3D" parent="."]
-transform = Transform3D(1.35, 0, 0, 0, 1.35, 0, 0, 0, 1.35, 0, 0, 0.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.8)
 script = ExtResource("2")
 
 [node name="Cat" parent="Pet" instance=ExtResource("3")]
