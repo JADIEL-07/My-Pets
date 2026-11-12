@@ -52,6 +52,7 @@ func _ready() -> void:
 		if anim.has_animation(anim_name):
 			anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 	anim.play("Idle")
+	_setup_lids()
 	_setup_hitbox()
 	# La cola se rezaga un poco cuando la giras
 	tail_sway = TailSway.new()
@@ -243,6 +244,21 @@ func _stop_move() -> void:
 # ----------------------------------------------------------------------------
 # Físicas y configuración
 # ----------------------------------------------------------------------------
+## Los párpados llevan el color del pelaje como color de vértice (COLOR_0):
+## se activa en su material, que el importador deja sin usarlo.
+func _setup_lids() -> void:
+	for lid in find_children("Lid*", "MeshInstance3D", true, false):
+		var mi := lid as MeshInstance3D
+		var mat := mi.mesh.surface_get_material(0) as StandardMaterial3D
+		if mat:
+			mat = mat.duplicate()
+			mat.vertex_color_use_as_albedo = true
+			mat.vertex_color_is_srgb = false
+			mat.albedo_color = Color.WHITE
+			mat.albedo_texture = null
+			mi.set_surface_override_material(0, mat)
+
+
 ## Caja invisible para detectar toques y arrastres sobre la mascota.
 func _setup_hitbox() -> void:
 	var area := Area3D.new()
