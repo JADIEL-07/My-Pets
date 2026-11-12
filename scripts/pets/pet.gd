@@ -1,7 +1,7 @@
 class_name Pet
 extends Node3D
 ## Mascota principal: reproduce las animaciones del modelo de Blender
-## (Idle, Blink, Happy, Sleep), se puede girar 360° arrastrando el dedo.
+## (Idle, Blink, Happy, Pet, Sleep, Lie), se puede girar 360° arrastrando el dedo.
 ## La cabeza y el cuerpo son rígidos; la cola se mueve poco y se rezaga al girarla.
 
 const LOOPING := ["Idle", "Sleep", "Lie"]
@@ -20,7 +20,7 @@ const JUMP_HEIGHT := 0.45  # altura del saltito al soltarla
 const JUMP_TIME := 0.4
 
 # Zona tocable (en coordenadas del modelo, sin escalar)
-const HIT_SIZE := Vector3(0.6, 1.0, 0.5)
+const HIT_SIZE := Vector3(0.75, 1.0, 0.6)
 const HIT_CENTER := Vector3(0, 0.5, 0)
 
 var sleeping := false
@@ -119,7 +119,17 @@ func poke() -> void:
 		if sleeping:
 			anim.play("Lie" if on_bed else "Sleep", 0.2)
 	else:
-		happy()
+		pet_reaction()
+
+
+## Caricia: se restriega feliz con los ojos cerrados. Vuelve sola a Idle.
+func pet_reaction() -> void:
+	if sleeping:
+		return
+	anim.play("Pet", 0.3)
+	await anim.animation_finished
+	if not sleeping and anim.current_animation == "":
+		anim.play("Idle", 0.3)
 
 
 ## Reacción alegre (al alimentar, bañar o jugar). Vuelve sola a Idle.

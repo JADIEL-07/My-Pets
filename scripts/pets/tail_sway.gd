@@ -5,10 +5,11 @@ extends SkeletonModifier3D
 ## Se aplica encima de la animación; no usa resortes para que el movimiento
 ## sea controlado y nunca exagerado.
 
-const TAIL_BONES := ["Tail.1", "Tail.2", "Tail.3", "Tail.4", "Tail.5", "Tail.6"]
+const TAIL_BONES := ["Tail.1", "Tail.2", "Tail.3", "Tail.4", "Tail.5", "Tail.6", "Tail.7", "Tail.8",
+		"Tail.9", "Tail.10", "Tail.11", "Tail.12", "Tail.13", "Tail.14", "Tail.15", "Tail.16"]
 
-@export var max_angle := 0.12  ## radianes por hueso en la punta (~7°)
-@export var strength := 0.025  ## cuánto se dobla por cada rad/s de giro
+@export var max_angle := 0.045  ## radianes por hueso en la punta (16 vértebras: ~7° en total por tramo)
+@export var strength := 0.01  ## cuánto se dobla por cada rad/s de giro
 @export var follow_speed := 5.0  ## qué tan rápido alcanza/regresa a su posición
 
 ## La mascota actualiza este valor con su velocidad de giro (rad/s).
