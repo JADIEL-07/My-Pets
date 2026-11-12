@@ -64,7 +64,8 @@ func _build_props() -> void:
 		var n := String(node.name)
 		if n.begins_with("Sleep"):
 			_sleep_blanket.append(node)
-		elif n.begins_with("Blanket") or n.begins_with("SheetFold") or n.begins_with("SidePaw"):
+		elif n.begins_with("Blanket") or n.begins_with("SheetFold") or n.begins_with("SidePaw") \
+				or n.begins_with("Pillow"):
 			_day_blanket.append(node)
 	pet_in_bed(false)
 	# Mesita de noche con lámpara, a la izquierda de la cama
