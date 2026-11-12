@@ -167,9 +167,10 @@ func pick_up() -> void:
 	anim.play("Idle", 0.2)
 
 
-## 'point' es el punto del suelo bajo el dedo (coordenadas globales).
+## 'point' es el punto del suelo bajo el dedo (coordenadas globales); su 'y'
+## es la altura extra para pasar por encima de un mueble (0 en el suelo).
 func carry_to(point: Vector3) -> void:
-	_carry_target = Vector3(point.x, CARRY_HEIGHT, point.z)
+	_carry_target = Vector3(point.x, CARRY_HEIGHT + point.y, point.z)
 
 
 ## Suelta la mascota: si cae en un lugar especial de la sala (la cama) salta

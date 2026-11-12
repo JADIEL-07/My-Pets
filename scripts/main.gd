@@ -128,4 +128,5 @@ func _floor_point(screen_pos: Vector2) -> Vector3:
 	if hit == null:
 		return pet.position
 	var lim: Vector3 = rooms[current].move_limit
-	return Vector3(clampf(hit.x, -lim.x, lim.x), 0.0, clampf(hit.z, lim.y, lim.z))
+	var p := Vector3(clampf(hit.x, -lim.x, lim.x), 0.0, clampf(hit.z, lim.y, lim.z))
+	return rooms[current].resolve_carry(p)  # esquiva muebles; 'y' = altura extra

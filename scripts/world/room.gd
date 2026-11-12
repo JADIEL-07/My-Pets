@@ -1,4 +1,4 @@
-class_name Room
+﻿class_name Room
 extends Node3D
 ## Base de todas las salas: construye piso, paredes y luz.
 ## Cada sala hija sobrescribe _build_props() para agregar sus muebles.
@@ -14,6 +14,35 @@ extends Node3D
 ## Hasta dónde se puede llevar a la mascota (|x|, z mínima, z máxima), ya
 ## descontado su tamaño, para que no atraviese las paredes.
 var move_limit := Vector3(WIDTH / 2 - 0.55, -DEPTH / 2 + 0.5, 2.2)
+## Muebles que la mascota no puede atravesar al llevarla: Rect2 en el suelo
+## (x, z, ancho, fondo). Se le suma el tamaño de la mascota.
+var blockers: Array[Rect2] = []
+## Muebles por encima de los que pasa elevándose (p. ej. la cama): {"rect": Rect2, "height": float}
+var climbables: Array[Dictionary] = []
+const PET_HALF := Vector2(0.45, 0.3)  # medio ancho y medio fondo de la mascota
+
+
+## Ajusta el punto al que se lleva a la mascota: la saca de los muebles que
+## bloquean y devuelve en 'y' cuánto debe subir para pasar por encima de otros.
+func resolve_carry(point: Vector3) -> Vector3:
+	var p := Vector2(point.x, point.z)
+	for r in blockers:
+		var g := r.grow_individual(PET_HALF.x, PET_HALF.y, PET_HALF.x, PET_HALF.y)
+		if g.has_point(p):
+			# empujar hacia el borde más cercano
+			var d := [p.x - g.position.x, g.end.x - p.x, p.y - g.position.y, g.end.y - p.y]
+			var i := d.find(d.min())
+			match i:
+				0: p.x = g.position.x
+				1: p.x = g.end.x
+				2: p.y = g.position.y
+				3: p.y = g.end.y
+	var lift := 0.0
+	for c in climbables:
+		var g: Rect2 = c.rect.grow(0.15)  # sube un poco antes de llegar al borde
+		if g.has_point(p):
+			lift = maxf(lift, c.height)
+	return Vector3(p.x, lift, p.y)
 
 const WIDTH := 6.0
 const DEPTH := 5.0
