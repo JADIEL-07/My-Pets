@@ -21,8 +21,7 @@ const RETURN_SPEED := 2.5
 # Arrastrar por la sala
 const CARRY_HEIGHT := 0.5  # qué tan alto se levanta mientras la llevas
 const CARRY_FOLLOW := 14.0  # qué tan rápido sigue al dedo
-const JUMP_HEIGHT := 0.45  # altura del saltito al soltarla
-const JUMP_TIME := 0.4
+const SETTLE_TIME := 0.9  # segundos que tarda en bajar suavemente al soltarla
 
 # Zona tocable (en coordenadas del modelo, sin escalar)
 const HIT_SIZE := Vector3(0.75, 1.0, 0.6)
@@ -181,7 +180,8 @@ func drop(room: Room) -> void:
 	if spot.is_empty():
 		_jump_to(Vector3(position.x, 0.0, position.z), 0.0, func(): anim.play("Idle", 0.2))
 	else:
-		_jump_to(spot.position, spot.rotation, _lie_down)
+		anim.play("Lie", SETTLE_TIME)  # se va acomodando mientras baja
+		_jump_to(spot.position, spot.rotation, _lie_down, BED_SCALE)
 
 
 ## Vuelve a su lugar de siempre (al cambiar de sala).
@@ -206,23 +206,30 @@ func _set_on_bed(value: bool) -> void:
 		return
 	on_bed = value
 	# En la cama se ve como una mascotita; fuera de ella, a su tamaño normal
-	scale = Vector3.ONE * (BED_SCALE if value else _home_scale)
+	var target := Vector3.ONE * (BED_SCALE if value else _home_scale)
+	if not scale.is_equal_approx(target):
+		create_tween().tween_property(self, "scale", target, 0.35) \
+			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	bed_changed.emit(value)
 
 
 ## Saltito en arco hasta 'target', girando hacia 'facing'.
-func _jump_to(target: Vector3, facing: float, on_landed: Callable) -> void:
+## Baja suavemente hasta 'target' (sin saltito), girando hacia 'facing'.
+## Si 'target_scale' es > 0 cambia de tamaño poco a poco durante la bajada.
+func _jump_to(target: Vector3, facing: float, on_landed: Callable, target_scale := -1.0) -> void:
 	_stop_move()
-	var peak := maxf(position.y, target.y) + JUMP_HEIGHT
+	var time := SETTLE_TIME
 	_move_tween = create_tween()
 	_move_tween.set_parallel()
-	_move_tween.tween_property(self, "position:x", target.x, JUMP_TIME)
-	_move_tween.tween_property(self, "position:z", target.z, JUMP_TIME)
-	_move_tween.tween_property(self, "rotation:y", facing, JUMP_TIME)
-	_move_tween.tween_property(self, "position:y", peak, JUMP_TIME * 0.45) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_move_tween.chain().tween_property(self, "position:y", target.y, JUMP_TIME * 0.55) \
-		.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	_move_tween.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_move_tween.tween_property(self, "position:x", target.x, time)
+	_move_tween.tween_property(self, "position:z", target.z, time)
+	_move_tween.tween_property(self, "rotation:y", facing, time)
+	# la altura frena al final, como si se posara
+	_move_tween.tween_property(self, "position:y", target.y, time) \
+		.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if target_scale > 0.0:
+		_move_tween.tween_property(self, "scale", Vector3.ONE * target_scale, time)
 	_move_tween.chain().tween_callback(on_landed)
 
 
