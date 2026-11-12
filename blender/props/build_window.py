@@ -105,15 +105,28 @@ def paw(name, center, size, rot):
     return finish(ob, CPAW)
 
 
-# --- Paisaje (detrás del cristal) ------------------------------------------
-BACK = 0.06
-box("Sky", (WW, 0.01, WH), (0, BACK, 0), SKY, bevel=0)
-for i, (x, z, s) in enumerate(((-0.35, 0.3, 0.13), (0.38, 0.4, 0.11))):
-    for k, (dx, dz, r) in enumerate(((0, 0, 1.0), (0.13, 0.03, 0.75), (-0.12, -0.02, 0.7))):
-        blob(f"Cloud.{i}.{k}", (x + dx * s / 0.13, BACK - 0.01, z + dz), (s * r, 0.005, s * r * 0.7), CLOUD)
-for i, (x, z, r, m) in enumerate(((-0.55, -0.45, 0.28, TREE2), (-0.3, -0.5, 0.25, TREE), (-0.05, -0.55, 0.22, TREE2),
-                                   (0.2, -0.48, 0.27, TREE), (0.48, -0.42, 0.3, TREE2), (0.62, -0.55, 0.22, TREE))):
-    blob(f"Tree.{i}", (x, BACK - 0.02, z), (r, 0.01, r * 0.85), m)
+# --- Paisaje: dibujo plano detrás del cristal (window_view.png) ------------
+BACK = 0.03
+view = bpy.data.images.load(os.path.join(os.path.dirname(OUT).replace("assets\\models\\props", "blender\\props"), "window_view.png"), check_existing=True) if False else bpy.data.images.load(r"C:\Users\JADIEL\Desktop\Mis Proyectos\My Pets\blender\props\window_view.png", check_existing=True)
+vm = bpy.data.materials.get("WinView") or bpy.data.materials.new("WinView")
+vm.use_nodes = True
+nt = vm.node_tree
+bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+tex = next((n for n in nt.nodes if n.type == "TEX_IMAGE"), None) or nt.nodes.new("ShaderNodeTexImage")
+tex.image = view
+nt.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+nt.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+bsdf.inputs["Emission Strength"].default_value = 0.6
+me = bpy.data.meshes.new("View")
+bm = bmesh.new()
+uvl = bm.loops.layers.uv.new("UVMap")
+q = [bm.verts.new((x * WW / 2, BACK, z * WH / 2)) for x, z in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+f = bm.faces.new(q[::-1])
+for loop in f.loops:
+    loop[uvl].uv = ((loop.vert.co.x / WW) + 0.5, (loop.vert.co.z / WH) + 0.5)
+bm.to_mesh(me)
+bm.free()
+finish(bpy.data.objects.new("View", me), vm)
 
 # --- Marco de madera --------------------------------------------------------
 F = 0.1  # ancho del marco
@@ -135,11 +148,11 @@ bmesh.ops.create_cone(bm, cap_ends=True, segments=24, radius1=0.035, radius2=0.0
 bm.to_mesh(me)
 bm.free()
 rod = bpy.data.objects.new("Rod", me)
-rod.location = (0, -0.12, ROD_Z)
+rod.location = (0, -0.3, ROD_Z)
 rod.rotation_euler = (0, math.radians(90), 0)
 finish(rod, WOOD_D)
 for side in (-1, 1):
-    blob(f"RodEnd.{side}", (side * ROD_L / 2, -0.12, ROD_Z), (0.07, 0.07, 0.07), WOOD)
+    blob(f"RodEnd.{side}", (side * ROD_L / 2, -0.3, ROD_Z), (0.07, 0.07, 0.07), WOOD)
 
 CW = 0.5  # ancho de cada cortina recogida
 CH = WH + F + 0.3  # largo
@@ -161,7 +174,7 @@ for side in (-1, 1):
         for c in range(cols + 1):
             u = c / cols
             x = cx + side * (u - 0.5) * w
-            y = -0.15 - 0.04 * math.sin(u * 8 * math.pi) * (1 - pinch * 0.6) - 0.06 * pinch
+            y = -0.32 - 0.04 * math.sin(u * 8 * math.pi) * (1 - pinch * 0.6) - 0.06 * pinch
             row.append(bm.verts.new((x, y, z)))
         grid.append(row)
     for r in range(rows):
@@ -173,12 +186,9 @@ for side in (-1, 1):
     finish(cu, CURTAIN, sub=1).modifiers.new("Solid", "SOLIDIFY").thickness = 0.025
     # anillas de la barra
     for k in range(5):
-        blob(f"Ring.{side}.{k}", (cx + side * (k / 4 - 0.5) * CW, -0.14, ROD_Z - 0.02), (0.04, 0.025, 0.045), CURTAIN)
+        blob(f"Ring.{side}.{k}", (cx + side * (k / 4 - 0.5) * CW, -0.3, ROD_Z - 0.02), (0.04, 0.025, 0.045), CURTAIN)
     # lazo
-    blob(f"Tie.{side}", (cx, -0.2, TIE_Z), (CW * 0.3, 0.07, 0.07), CURTAIN)
-    # huellas
-    for k, (dx, z, s) in enumerate(((0.0, ROD_Z - 0.3, 0.1), (side * -0.08, 0.25, 0.09), (0.02, -0.5, 0.1))):
-        paw(f"CurtainPaw.{side}.{k}", (cx + dx, -0.2, z), s, (math.radians(90), 0, 0))
+    blob(f"Tie.{side}", (cx, -0.38, TIE_Z), (CW * 0.3, 0.07, 0.07), CURTAIN)
 
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 for ob in scene.objects:
