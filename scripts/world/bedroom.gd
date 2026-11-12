@@ -2,20 +2,25 @@ extends Room
 ## Dormitorio (modelo de Blender: blender/rooms/build_bedroom.py): paredes con
 ## huellas, ventana de noche, cuadro, lámparas de gato, cuatro camas y alfombra.
 ## La luz se puede apagar para que la mascota duerma (como en Talking Tom), y se
-## la puede arrastrar hasta su cama (la morada con orejas) para que se acueste
-## boca arriba, arropada hasta el cuello.
+## la puede arrastrar a cualquiera de las camas para que se acueste boca arriba,
+## arropada hasta el cuello.
 
 const BEDROOM := preload("res://assets/models/rooms/bedroom.glb")
-# Cama de la mascota (coordenadas de la sala): zona donde se puede soltar
-const BED_MIN := Vector2(0.85, -2.45)
-const BED_MAX := Vector2(2.4, -0.55)
-# Dónde queda acostada: el modelo de "Lie" ya la coloca sobre el colchón
-const BED_SPOT := Vector3(1.62, 0.0, -1.5)
-const BED_FACING := 0.0
+# Camas (coordenadas de la sala): prefijo de los nodos del modelo, centro x,
+# ancho y altura del colchón respecto a la cama de la mascota.
+const BEDS := [
+	{"name": "Blue", "x": -2.3, "width": 1.1, "lift": 0.03},
+	{"name": "Pink", "x": -1.08, "width": 1.1, "lift": 0.03},
+	{"name": "Orange", "x": 0.14, "width": 1.1, "lift": 0.03},
+	{"name": "PetBed", "x": 1.62, "width": 1.55, "lift": 0.0},
+]
+const BED_Z_MIN := -2.45
+const BED_Z_MAX := -0.55
+const BED_Z := -1.5  # la pose "Lie" ya la coloca sobre el colchón a esta profundidad
 
 var lights_on := true
-var _day_blanket: Array[Node3D] = []  # manta estirada (cama vacía)
-var _sleep_blanket: Array[Node3D] = []  # manta que la arropa al dormir
+var _blankets := {}  # nombre de cama -> {"day": [...], "sleep": [...]}
+var _occupied := ""
 
 
 func _init() -> void:
@@ -29,7 +34,7 @@ func _build_shell() -> void:
 	room_light = OmniLight3D.new()
 	room_light.name = "RoomLight"
 	room_light.position = Vector3(0, HEIGHT - 0.5, 0.5)
-	room_light.omni_range = 10.0
+	room_light.omni_range = 12.0
 	room_light.light_energy = 1.2
 	add_child(room_light)
 
@@ -38,27 +43,43 @@ func _build_props() -> void:
 	var model: Node3D = BEDROOM.instantiate()
 	model.name = "BedroomModel"
 	add_child(model)
+	for bed in BEDS:
+		_blankets[bed.name] = {"day": [], "sleep": []}
 	for node in model.find_children("*", "Node3D", true, false):
 		var n := String(node.name)
-		if n.begins_with("PetBed_Sleep"):
-			_sleep_blanket.append(node)
-		elif n.begins_with("PetBed_Blanket"):
-			_day_blanket.append(node)
-	pet_in_bed(false)
+		for bed in BEDS:
+			if n.begins_with(bed.name + "_Sleep"):
+				_blankets[bed.name].sleep.append(node)
+			elif n.begins_with(bed.name + "_Blanket"):
+				_blankets[bed.name].day.append(node)
+	_show_blankets()
 
 
 func drop_spot(point: Vector3) -> Dictionary:
-	if point.x >= BED_MIN.x and point.x <= BED_MAX.x and point.z >= BED_MIN.y and point.z <= BED_MAX.y:
-		return {"position": BED_SPOT, "rotation": BED_FACING}
+	if point.z < BED_Z_MIN or point.z > BED_Z_MAX:
+		return {}
+	for bed in BEDS:
+		if absf(point.x - bed.x) <= bed.width / 2.0:
+			_occupied = bed.name
+			return {"position": Vector3(bed.x, bed.lift, BED_Z), "rotation": 0.0}
 	return {}
 
 
-## Al acostarse aparece la manta que la arropa; al levantarse, la manta estirada.
+## Al acostarse aparece la manta que la arropa en esa cama; al levantarse vuelve
+## la manta estirada.
 func pet_in_bed(value: bool) -> void:
-	for node in _sleep_blanket:
-		node.visible = value
-	for node in _day_blanket:
-		node.visible = not value
+	if not value:
+		_occupied = ""
+	_show_blankets()
+
+
+func _show_blankets() -> void:
+	for bed_name in _blankets:
+		var asleep: bool = bed_name == _occupied
+		for node in _blankets[bed_name].sleep:
+			node.visible = asleep
+		for node in _blankets[bed_name].day:
+			node.visible = not asleep
 
 
 func toggle_lights() -> void:
