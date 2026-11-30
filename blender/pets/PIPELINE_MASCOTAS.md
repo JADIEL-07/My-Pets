@@ -34,7 +34,11 @@ cada mascota nueva.
 - El modelo completo está en `C:\Users\JADIEL\.cache\hy3dgen\tencent\Hunyuan3D-2`
   (descargado sin enlaces simbólicos: Windows no los permite sin admin).
 - En Blender: UV con Smart Project y **proyectar (bake)** la textura generada a
-  4096×4096 sobre la malla rigueada (Cycles, Diffuse solo Color, Selected to Active).
+  4096×4096 sobre la malla rigueada (Cycles, Diffuse solo Color, Selected to Active,
+  **Extrusion 0.015 y Max Ray Distance 0.04**: con distancia 0 los rayos cruzan
+  de brazo a costado y dejan manchas).
+- Antes del bake, **comprobar que no hay UV solapadas** (Smart Project solapa
+  caras de patas y costados): re-desplegar esas caras y `Pack Islands`.
 - Poner `Metallic = 0` en los materiales (Hunyuan los exporta metálicos).
 
 ## 5. Ojos y parpadeo (estilo Talking Tom)
