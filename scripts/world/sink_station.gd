@@ -92,9 +92,19 @@ func _make_water() -> MeshInstance3D:
 	return mi
 
 
+## Modelo de Hunyuan (blender/props/sink.blend, 0,95 m de alto con el espejo).
+## Medidas tomadas del modelo: fondo a 0,332 m de su centro, mueble hasta
+## 0,42 m, cristal del espejo a 0,26 m del centro hacia atrás.
 func _build_model() -> void:
+	var back_offset := 0.332
+	counter_height = 0.42
+	cabinet_depth = back_offset + 0.29
+	mirror_center = Vector3(0, 0.75, back_offset - 0.258)
+	mirror_size = Vector2(0.45, 0.33)
+	faucet_tip = Vector3(0, 0.5, back_offset + 0.07)
 	var model: Node3D = load(MODEL_PATH).instantiate()
 	model.name = "Model"
+	model.position.z = back_offset  # la parte de atrás contra la pared
 	add_child(model)
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
