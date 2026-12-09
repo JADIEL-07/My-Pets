@@ -26,15 +26,14 @@ const THIRD_DISTANCE := 2.6
 const EYE_HEIGHT := 0.72
 const EYE_FORWARD := 0.22
 
-# Balanceo al caminar (no hay animación de caminar todavía)
-const BOB_HEIGHT := 0.035
-const BOB_FREQ := 9.0
+# Animación de caminar: velocidad de reproducción según lo rápido que va
+const WALK_ANIM_SPEED := 1.3  # a WALK_SPEED
+const MOVING_THRESHOLD := 0.2  # m/s: por debajo se considera quieto
 
 var first_person := false
 var pet: Pet
 
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
-var _bob_phase := 0.0
 
 @onready var cam_yaw: Node3D = $CameraYaw
 @onready var cam_pitch: Node3D = $CameraYaw/CameraPitch
@@ -80,7 +79,7 @@ func _physics_process(delta: float) -> void:
 	elif dir.length() > 0.1:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-TURN_SPEED * delta))
 
-	_update_bob(delta)
+	_update_animation()
 
 
 func _process(_delta: float) -> void:
@@ -92,14 +91,18 @@ func _process(_delta: float) -> void:
 		cam_yaw.global_position = global_position + THIRD_PIVOT
 
 
-func _update_bob(delta: float) -> void:
+## Camina mientras se mueve (más rápido al correr) y vuelve a Idle al parar.
+## Las reacciones (caricia, alegría) se interrumpen si empieza a caminar.
+func _update_animation() -> void:
+	var anim := pet.anim
 	var horizontal := Vector2(velocity.x, velocity.z).length()
-	if is_on_floor() and horizontal > 0.2:
-		_bob_phase += delta * BOB_FREQ * (horizontal / WALK_SPEED)
-		pet.position.y = absf(sin(_bob_phase)) * BOB_HEIGHT
-	else:
-		_bob_phase = 0.0
-		pet.position.y = lerpf(pet.position.y, 0.0, 1.0 - exp(-12.0 * delta))
+	if horizontal > MOVING_THRESHOLD:
+		if anim.current_animation != "Walk":
+			anim.play("Walk", 0.2)
+		anim.speed_scale = WALK_ANIM_SPEED * horizontal / WALK_SPEED
+	elif anim.current_animation == "Walk":
+		anim.speed_scale = 1.0
+		anim.play("Idle", 0.25)
 
 
 func _unhandled_input(event: InputEvent) -> void:

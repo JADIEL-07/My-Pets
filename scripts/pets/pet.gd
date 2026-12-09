@@ -7,7 +7,7 @@ extends Node3D
 ## Se emite al acostarse en la cama (true) y al levantarse (false).
 signal bed_changed(in_bed: bool)
 
-const LOOPING := ["Idle", "Sleep", "Lie"]
+const LOOPING := ["Idle", "Sleep", "Lie", "Walk"]
 ## Escala al estar acostada en la cama (la pose "Lie" está hecha para este tamaño)
 const BED_SCALE := 0.55
 
