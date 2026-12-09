@@ -175,18 +175,6 @@ func carry_to(point: Vector3) -> void:
 	_carry_target = Vector3(point.x, minf(CARRY_HEIGHT + point.y, MAX_CARRY_HEIGHT), point.z)
 
 
-## Suelta la mascota: si cae en un lugar especial de la sala (la cama) salta
-## hasta ahí y se acuesta; si no, baja al suelo donde la soltaste.
-func drop(room: Room) -> void:
-	carrying = false
-	var spot := room.drop_spot(position)
-	if spot.is_empty():
-		_jump_to(Vector3(position.x, 0.0, position.z), 0.0, func(): anim.play("Idle", 0.2))
-	else:
-		anim.play("Lie", SETTLE_TIME)  # se va acomodando mientras baja
-		_jump_to(spot.position, spot.rotation, _lie_down, BED_SCALE)
-
-
 ## Vuelve a su lugar de siempre (al cambiar de sala).
 func reset_to_home() -> void:
 	_stop_move()

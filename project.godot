@@ -10,15 +10,11 @@ config/features=PackedStringArray("4.3", "Mobile")
 
 [display]
 
-window/size/viewport_width=720
-window/size/viewport_height=1280
-window/handheld/orientation=1
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/handheld/orientation=0
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-
-[input_devices]
-
-pointing/emulate_touch_from_mouse=true
 
 [rendering]
 

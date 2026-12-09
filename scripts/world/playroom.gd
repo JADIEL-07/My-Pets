@@ -8,6 +8,10 @@ func _init() -> void:
 	wall_color = Color(1.0, 0.85, 0.6)
 
 
+func action_name() -> String:
+	return "Jugar"
+
+
 func _build_props() -> void:
 	# TV para minijuegos
 	add_box("TVStand", Vector3(2.0, 0.6, 0.7), Vector3(0, 0.3, -2.0), Color(0.35, 0.25, 0.2))
