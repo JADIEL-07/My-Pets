@@ -44,6 +44,7 @@ func _process(_delta: float) -> void:
 		if i != current and rooms[i].contains(player.global_position):
 			_enter_room(i)
 			break
+	_update_action_hint()
 
 
 func _enter_room(index: int) -> void:
@@ -52,11 +53,15 @@ func _enter_room(index: int) -> void:
 	current = index
 	rooms[current].on_enter()
 	title_label.text = rooms[current].room_name
-	_update_action_hint()
 
 
 func _update_action_hint() -> void:
-	var action := rooms[current].action_name() if current >= 0 else ""
+	if player.station != null:
+		action_label.text = "Clic: lavarse las manos · E: salir"
+		controls_label.visible = false
+		return
+	controls_label.visible = true
+	var action := rooms[current].action_name_for(player) if current >= 0 else ""
 	action_label.text = "E: " + action if action != "" else ""
 
 
@@ -64,6 +69,8 @@ func _on_interact() -> void:
 	if current < 0:
 		return
 	var room := rooms[current]
+	if room.interact(player):
+		return
 	if room.has_method("toggle_lights"):
 		room.toggle_lights()
 	else:

@@ -99,6 +99,16 @@ func action_name() -> String:
 	return ""
 
 
+## Texto de la tecla E según dónde está el gato (p. ej. junto a un mueble).
+func action_name_for(_player: CatPlayer) -> String:
+	return action_name()
+
+
+## La tecla E junto a un mueble que se puede usar: devuelve true si lo usó.
+func interact(_player: CatPlayer) -> bool:
+	return false
+
+
 ## Se llama cuando el gato entra / sale de la sala.
 func on_enter() -> void:
 	pass
