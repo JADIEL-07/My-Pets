@@ -4,16 +4,9 @@ extends Room
 ## Con la tecla E se apaga la luz para que la mascota duerma.
 
 const BED := preload("res://assets/models/props/bed.glb")
-const BED_POS := Vector3(1.1, 0.0, -1.5)  # centro de la cama en el suelo
-
 const RUG := preload("res://assets/models/props/rug.glb")
-const RUG_POS := Vector3(0.0, 0.0, 0.7)
-
 const PICTURE := preload("res://assets/models/props/picture.glb")
-const PICTURE_POS := Vector3(0.7, 2.1, -2.28)  # delante de la pared del fondo
-
 const NIGHTSTAND := preload("res://assets/models/props/nightstand.glb")
-const NIGHTSTAND_POS := Vector3(0.0, 0.0, -2.0)  # junto al cabecero, a la izquierda
 const LAMP_OFFSET := Vector3(0, 1.02, 0)  # centro de la pantalla de la lámpara
 
 var lights_on := true
@@ -25,7 +18,6 @@ var _sleep_blanket: Array[Node3D] = []
 
 func _init() -> void:
 	room_name = "Dormitorio"
-	room_width = 4.4  # más estrecho que las otras salas
 	floor_color = Color(0.93, 0.93, 0.93)
 	wall_color = Color(0.97, 0.97, 0.97)
 
@@ -35,10 +27,14 @@ func action_name() -> String:
 
 
 func _build_props() -> void:
-	# Cama (blender/props/build_bed.py), con el cabecero contra la pared del fondo
+	# Posiciones: cama a la derecha con el cabecero contra la pared del fondo,
+	# mesita a su izquierda, cuadro encima y alfombra delante.
+	var bed_pos := Vector3(1.6, 0.0, back(0.8))
+	var nightstand_pos := Vector3(0.45, 0.0, back(0.3))
+	# Cama (blender/props/build_bed.py)
 	var bed: Node3D = BED.instantiate()
 	bed.name = "Bed"
-	bed.position = BED_POS
+	bed.position = bed_pos
 	add_child(bed)
 	add_model_collision(bed)
 	for node in bed.find_children("*", "Node3D", true, false):
@@ -51,15 +47,15 @@ func _build_props() -> void:
 	pet_in_bed(false)
 	var rug: Node3D = RUG.instantiate()
 	rug.name = "Rug"
-	rug.position = RUG_POS
+	rug.position = Vector3(0.0, 0.0, 0.8)
 	add_child(rug)
 	var picture: Node3D = PICTURE.instantiate()
 	picture.name = "Picture"
-	picture.position = PICTURE_POS
+	picture.position = Vector3(1.2, 2.1, back(0.02))
 	add_child(picture)
 	var stand: Node3D = NIGHTSTAND.instantiate()
 	stand.name = "Nightstand"
-	stand.position = NIGHTSTAND_POS
+	stand.position = nightstand_pos
 	add_child(stand)
 	add_model_collision(stand)
 	_lamp = OmniLight3D.new()
@@ -67,7 +63,7 @@ func _build_props() -> void:
 	_lamp.light_color = Color(1.0, 0.8, 0.5)
 	_lamp.light_energy = 0.6
 	_lamp.omni_range = 2.5
-	_lamp.position = NIGHTSTAND_POS + LAMP_OFFSET
+	_lamp.position = nightstand_pos + LAMP_OFFSET
 	add_child(_lamp)
 	# Partes que brillan (pantalla, aros, huella): se apagan con la lámpara
 	for node in stand.find_children("*", "MeshInstance3D", true, false):
