@@ -9,6 +9,7 @@ const PATH := Color(0.78, 0.72, 0.6)
 const WOOD := Color(0.62, 0.45, 0.3)
 const TREE := preload("res://assets/models/props/tree.glb")
 const GRASS_TEXTURE := preload("res://assets/textures/grass_patio.png")
+const TREE_SCALE := 2.0  # árbol gigante: 9,6 m de alto
 const GRASS_REPEAT := 2.5  # metros que ocupa una copia de la textura
 const TILE_SIZE := 2.0
 
@@ -41,11 +42,12 @@ func _build_props() -> void:
 	add_box("PathRight", Vector3(6.2, 0.02, 1.6), Vector3(3.8, 0.01, 0), PATH)
 	add_cylinder("Plaza", 1.8, 0.02, Vector3(0, 0.012, 0), PATH)
 	_build_grass_floor()
-	# Árboles en las esquinas (blender/props/tree.blend, 4,8 m): choca solo el tronco
-	for corner in [Vector3(-5.0, 0, -5.0), Vector3(5.0, 0, -5.0), Vector3(-5.0, 0, 4.6), Vector3(5.0, 0, 4.6)]:
+	# Un árbol gigante en el centro del patio (modelo de 4,8 m x TREE_SCALE): choca solo el tronco
+	for corner in [Vector3.ZERO]:
 		var tree: Node3D = TREE.instantiate()
 		tree.name = "Tree"
 		tree.position = corner
+		tree.scale = Vector3.ONE * TREE_SCALE
 		for node in tree.find_children("*", "MeshInstance3D", true, false):
 			var mi := node as MeshInstance3D
 			for s in mi.mesh.get_surface_count():
