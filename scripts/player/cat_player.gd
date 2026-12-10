@@ -36,6 +36,8 @@ const MODEL_RADIUS := 0.28  # cápsula de colisión
 const MODEL_HEIGHT := 0.95
 const MODEL_STRIDE_SPEED := 2.0  # m/s a los que la animación Walk va a velocidad 1.3
 const CAMERA_BLEND_TIME := 0.6  # cambio suave entre tercera y primera persona
+const NORMAL_FOV := 70.0
+const STATION_FOV := 42.0  # zoom al usar un mueble (mirarse de cerca en el espejo)
 
 # Animación de caminar: velocidad de reproducción según lo rápido que va
 const WALK_ANIM_SPEED := 1.3
@@ -249,6 +251,7 @@ func begin_station(user: Node, stand: Vector3, look_at_point: Vector3) -> void:
 	t.tween_property(cam_pitch, "rotation:x", _station_pitch, CAMERA_BLEND_TIME)
 	pet.anim.play("Idle", 0.2)
 	paws.visible = true
+	create_tween().tween_property(camera, "fov", STATION_FOV, CAMERA_BLEND_TIME)
 	_apply_camera_mode()
 
 
@@ -259,6 +262,7 @@ func end_station() -> void:
 	var user := station
 	station = null
 	paws.visible = false
+	create_tween().tween_property(camera, "fov", NORMAL_FOV, CAMERA_BLEND_TIME)
 	cam_pitch.rotation.x = -0.25 if not first_person else cam_pitch.rotation.x
 	_apply_camera_mode()
 	if user.has_method("exit_point"):
