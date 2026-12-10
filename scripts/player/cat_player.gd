@@ -133,6 +133,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		velocity.y -= _gravity * delta
 	if station == null:
+		_step_up(dir, delta)
 		move_and_slide()
 
 	# El cuerpo mira hacia donde camina; en primera persona, hacia donde mira la cÃ¡mara
@@ -144,6 +145,24 @@ func _physics_process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, atan2(dir.x, dir.z), 1.0 - exp(-TURN_SPEED * delta))
 
 	_update_animation()
+
+
+## Sube escalones bajos (plato de ducha, bordillos): si al avanzar choca con
+## algo de menos de STEP_HEIGHT de alto, se coloca encima.
+const STEP_HEIGHT := 0.16
+
+
+func _step_up(dir: Vector3, delta: float) -> void:
+	if not is_on_floor() or dir.length() < 0.1:
+		return
+	var motion := dir * maxf(Vector2(velocity.x, velocity.z).length(), WALK_SPEED) * delta
+	if not test_move(global_transform, motion):
+		return  # no hay obstáculo delante
+	var up := global_transform.translated(Vector3(0, STEP_HEIGHT, 0))
+	if test_move(global_transform, Vector3(0, STEP_HEIGHT, 0)) or test_move(up, motion):
+		return  # techo encima o el obstáculo es más alto que un escalón
+	# sube y avanza; la gravedad y el ajuste al suelo lo apoyan encima
+	global_position += Vector3(0, STEP_HEIGHT, 0) + motion
 
 
 func _process(_delta: float) -> void:
