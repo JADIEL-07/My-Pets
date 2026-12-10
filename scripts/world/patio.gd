@@ -4,6 +4,7 @@ extends Room
 ## baño a la derecha; delante hay una valla de madera.
 
 const FENCE_HEIGHT := 1.0
+const STONE_TEXTURE := preload("res://assets/textures/stone_path.png")
 const FENCE := preload("res://assets/models/props/fence.glb")
 const GRASS := Color(0.56, 0.84, 0.24)  # el mismo verde que las losas de césped
 const PATH := Color(0.78, 0.72, 0.6)
@@ -44,6 +45,16 @@ func _build_props() -> void:
 	add_box("PathLeft", Vector3(6.2, 0.02, 1.6), Vector3(-3.8, 0.01, 0), PATH)
 	add_box("PathRight", Vector3(6.2, 0.02, 1.6), Vector3(3.8, 0.01, 0), PATH)
 	add_cylinder("Plaza", 1.8, 0.02, Vector3(0, 0.012, 0), PATH)
+	# piedras del dibujo (assets/textures/stone_path.png, sacada del camino de
+	# Hunyuan en blender/props/ai/stone_path_textured.glb), sin juntas
+	var stone := StandardMaterial3D.new()
+	stone.albedo_texture = STONE_TEXTURE
+	stone.uv1_triplanar = true
+	stone.uv1_world_triplanar = true
+	stone.uv1_scale = Vector3.ONE / 2.2  # piedras de ~40 cm
+	stone.roughness = 0.85
+	for n in ["PathBack", "PathLeft", "PathRight", "Plaza"]:
+		(get_node(n) as MeshInstance3D).material_override = stone
 	# suelo de césped liso (sin las flores pintadas: se veía desordenado)
 	_scatter_nature()
 	_build_tree()
