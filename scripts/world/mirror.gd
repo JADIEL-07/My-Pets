@@ -34,6 +34,26 @@ func _ready() -> void:
 	_camera.set_cull_mask_value(LAYER_WORLD, true)
 	_camera.set_cull_mask_value(LAYER_CAT, true)
 	_viewport.add_child(_camera)
+	# nítido: más resolución y suavizado de bordes en la imagen del espejo
+	_viewport.size = Vector2i(resolution * 2, int(resolution * 2 * size.y / size.x))
+	_viewport.msaa_3d = Viewport.MSAA_4X
+	_viewport.use_hdr_2d = false
+
+
+## La imagen del espejo vuelve a pasar por el tono de color de la cámara
+## principal: aquí se dibuja sin tono ni ajustes para no aplicarlos dos veces.
+func _mirror_environment() -> void:
+	var world_env := get_viewport().find_child("WorldEnvironment", true, false) as WorldEnvironment
+	if world_env == null:
+		var root := get_tree().current_scene if get_tree().current_scene else get_tree().root
+		world_env = root.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	if world_env and world_env.environment:
+		var env := world_env.environment.duplicate() as Environment
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		env.tonemap_exposure = 1.0
+		env.adjustment_enabled = false
+		env.glow_enabled = false
+		_camera.environment = env
 
 	var quad := QuadMesh.new()
 	quad.size = size
@@ -58,6 +78,8 @@ func set_active(value: bool) -> void:
 	active = value
 	if not is_inside_tree():
 		return
+	if value and _camera.environment == null:
+		_mirror_environment()
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS if value else SubViewport.UPDATE_DISABLED
 	_quad.material_override = _reflect_mat if value else _glass_mat
 

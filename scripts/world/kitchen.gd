@@ -55,10 +55,18 @@ func _place(scene: PackedScene, node_name: String, pos: Vector3, size: Vector3, 
 	model.position = Vector3(pos.x - center.x, pos.y - box.position.y * s.y, pos.z - center.z)
 	if on_wall:
 		model.position.z = pos.z - box.position.z * s.z
-	for node in model.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		var body := StaticBody3D.new()
-		var col := CollisionShape3D.new()
-		col.shape = mi.mesh.create_trimesh_shape()
-		body.add_child(col)
-		mi.add_child(body)
+	# Colisión simple (la malla de la IA tiene 40 000 caras: chocar con ella
+	# hundía los FPS). Muebles: una caja. Comedor: solo el tablero, así el
+	# gatito pasa por debajo de la mesa.
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	if on_wall:
+		shape.size = size
+		col.position = Vector3(pos.x, size.y / 2, pos.z + size.z / 2)
+	else:
+		shape.size = Vector3(size.x * 0.62, 0.08, size.z * 0.5)
+		col.position = Vector3(pos.x, 0.74, pos.z)
+	col.shape = shape
+	body.add_child(col)
+	add_child(body)
