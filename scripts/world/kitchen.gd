@@ -1,8 +1,9 @@
 extends Room
 ## Cocina: contra la pared del fondo la nevera, el gabinete (mezón + fregadero
 ## con muebles altos) y la cocina de fuegos; en el centro el comedor con seis
-## sillas. Modelos hechos en Blender (blender/props/*.blend), a tamaño real:
-## el gatito (0,35 m) queda pequeño a su lado. La puerta al patio queda libre.
+## sillas. Cada modelo se ajusta a su medida real (ancho, alto, fondo), venga de
+## Blender a mano o de Hunyuan: el gatito (0,35 m) queda pequeño a su lado.
+## La puerta al patio queda libre.
 
 const FRIDGE := preload("res://assets/models/props/fridge.glb")
 const CABINET := preload("res://assets/models/props/kitchen_cabinet.glb")
@@ -21,22 +22,37 @@ func action_name() -> String:
 
 
 func _build_props() -> void:
-	# Los modelos de pared tienen la parte de atrás en z = 0 y el frente hacia +Z.
-	_place(FRIDGE, "Fridge", Vector3(-3.3, 0, back(0.0)))  # 0,75 m de ancho
-	_place(CABINET, "Cabinet", Vector3(-1.6, 0, back(0.0)))  # 2,04 m: mezón a la izquierda
-	_place(STOVE, "Stove", Vector3(-0.17, 0, back(0.0)))  # 0,78 m, junto al fregadero
-	_place(DINING, "Dining", Vector3(1.6, 0, 0.0))  # mesa 1,6 x 0,9 m con 6 sillas
+	# Medidas reales: ancho (x), alto (y), fondo (z). Los de pared van con la
+	# parte de atrás contra la pared del fondo.
+	_place(FRIDGE, "Fridge", Vector3(-3.3, 0, back(0.0)), Vector3(0.8, 1.85, 0.75), true)
+	_place(CABINET, "Cabinet", Vector3(-1.6, 0, back(0.0)), Vector3(2.04, 2.12, 0.67), true)
+	_place(STOVE, "Stove", Vector3(-0.17, 0, back(0.0)), Vector3(0.78, 0.94, 0.72), true)
+	_place(DINING, "Dining", Vector3(1.6, 0, 0.0), Vector3(2.66, 0.95, 1.82), false)
 	# Plato del gato en el suelo, delante de la cocina
 	add_cylinder("CatBowl", 0.13, 0.06, Vector3(0.6, 0.03, back(1.1)), Color(0.95, 0.45, 0.5))
 	add_cylinder("CatFood", 0.1, 0.02, Vector3(0.6, 0.065, back(1.1)), Color(0.6, 0.4, 0.25))
 
 
-## Coloca un modelo con colisión exacta (el gatito puede pasar bajo la mesa).
-func _place(scene: PackedScene, node_name: String, pos: Vector3) -> void:
+## Coloca un modelo escalado a 'size', apoyado en el suelo; si 'on_wall', con su
+## parte de atrás en pos.z (si no, centrado en pos). Colisión exacta: el gatito
+## puede pasar bajo la mesa y las sillas.
+func _place(scene: PackedScene, node_name: String, pos: Vector3, size: Vector3, on_wall: bool) -> void:
 	var model: Node3D = scene.instantiate()
 	model.name = node_name
-	model.position = pos
 	add_child(model)
+	var box := AABB()
+	var first := true
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mi := node as MeshInstance3D
+		var b := model.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+	model.scale = size / box.size
+	var s := model.scale
+	var center := box.get_center() * s
+	model.position = Vector3(pos.x - center.x, pos.y - box.position.y * s.y, pos.z - center.z)
+	if on_wall:
+		model.position.z = pos.z - box.position.z * s.z
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		var body := StaticBody3D.new()
