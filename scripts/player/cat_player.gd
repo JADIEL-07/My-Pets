@@ -174,6 +174,8 @@ func _process(_delta: float) -> void:
 	# La cámara sigue al gato (después de moverlo), mezclando tercera y primera persona
 	var eye := global_position + Vector3(0, eye_height(), 0) + global_basis.z * eye_forward()
 	var pivot := global_position + Vector3(0, third_pivot(), 0)
+	if station != null and not _station_fp:
+		pivot = global_position + Vector3(0, eye_height() * 0.8, 0)  # en la ducha gira alrededor del gato
 	cam_yaw.global_position = pivot.lerp(eye, _eye_blend)
 	# usando un mueble en tercera persona (ducha) la cámara se acerca al gato
 	var dist := STATION_CAM_DISTANCE if (station != null and not _station_fp) else third_distance()
@@ -276,7 +278,7 @@ func begin_station(user: Node, stand: Vector3, look_at_point: Vector3, first_per
 	else:
 		# la cámara se pone delante del gato y lo mira a la cara
 		_station_yaw = body_yaw
-		_station_pitch = -0.12
+		_station_pitch = -0.35
 	_hop_to(stand)
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, body_yaw), CAMERA_BLEND_TIME)
