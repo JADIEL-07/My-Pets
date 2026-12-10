@@ -44,7 +44,15 @@ func _build_props() -> void:
 	for corner in [Vector3(-5.0, 0, -5.0), Vector3(5.0, 0, -5.0), Vector3(-5.0, 0, 4.6), Vector3(5.0, 0, 4.6)]:
 		var tree: Node3D = TREE.instantiate()
 		tree.name = "Tree"
-		tree.position = corner
+		tree.position = corner + Vector3(0, 0.04, 0)  # la base de césped por encima de las losas
+		for node in tree.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			for s in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(s) as StandardMaterial3D
+				if m:
+					m = m.duplicate()
+					m.transparency = BaseMaterial3D.TRANSPARENCY_DISABLED
+					mi.set_surface_override_material(s, m)
 		tree.rotation.y = corner.x * 0.7 + corner.z  # cada árbol girado distinto
 		add_child(tree)
 		var body := StaticBody3D.new()
