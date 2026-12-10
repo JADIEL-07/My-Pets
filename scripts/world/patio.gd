@@ -9,6 +9,8 @@ const PATH := Color(0.78, 0.72, 0.6)
 const WOOD := Color(0.62, 0.45, 0.3)
 const TREE := preload("res://assets/models/props/tree.glb")
 const GRASS_TEXTURE := preload("res://assets/textures/grass_patio.png")
+const STONES := preload("res://assets/models/props/stones.glb")
+const GRASS_TUFT := preload("res://assets/models/props/grass_tuft.glb")
 const TREE_SCALE := 2.0  # árbol gigante: 9,6 m de alto
 const GRASS_REPEAT := 2.5  # metros que ocupa una copia de la textura
 const TILE_SIZE := 2.0
@@ -42,6 +44,7 @@ func _build_props() -> void:
 	add_box("PathRight", Vector3(6.2, 0.02, 1.6), Vector3(3.8, 0.01, 0), PATH)
 	add_cylinder("Plaza", 1.8, 0.02, Vector3(0, 0.012, 0), PATH)
 	_build_grass_floor()
+	_scatter_nature()
 	# Un árbol gigante en el centro del patio (modelo de 4,8 m x TREE_SCALE): choca solo el tronco
 	for corner in [Vector3.ZERO]:
 		var tree: Node3D = TREE.instantiate()
@@ -74,6 +77,29 @@ func _build_props() -> void:
 	add_sphere("Ball", 0.12, Vector3(2.6, 0.12, 2.4), Color(1.0, 0.8, 0.1))
 	# Banco de madera
 	add_box("Bench", Vector3(2.0, 0.45, 0.6), Vector3(3.4, 0.225, 4.6), WOOD)
+
+
+## Piedras y matas de pasto (blender/props/stones.blend y grass_tuft.blend)
+## repartidas por el césped, sin caer en los caminos, bajo el árbol ni junto a
+## las paredes. Siempre en el mismo sitio (semilla fija). Solo decoran.
+func _scatter_nature() -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2024
+	var placed := 0
+	var tries := 0
+	while placed < 70 and tries < 2000:
+		tries += 1
+		var p := Vector3(rng.randf_range(-6.3, 6.3), 0, rng.randf_range(-6.3, 6.3))
+		var on_path := absf(p.x) < 1.0 or absf(p.z) < 1.0
+		if on_path or Vector2(p.x, p.z).length() < 3.0:
+			continue
+		var is_stone := placed % 4 == 0  # una piedra por cada tres matas
+		var item: Node3D = (STONES if is_stone else GRASS_TUFT).instantiate()
+		item.position = p
+		item.rotation.y = rng.randf() * TAU
+		item.scale = Vector3.ONE * rng.randf_range(0.7, 1.4)
+		add_child(item)
+		placed += 1
 
 
 ## Césped del patio en una sola pieza: el suelo de la sala lleva la textura del
