@@ -23,19 +23,27 @@ func _init() -> void:
 
 
 var sink: SinkStation
+var shower: ShowerStation
 
 
 func action_name() -> String:
-	return "Bañarse"
+	return ""
 
 
 func action_name_for(player: CatPlayer) -> String:
-	return "Mirarse en el espejo" if sink.can_use(player) else action_name()
+	if sink.can_use(player):
+		return "Mirarse en el espejo"
+	if shower.can_use(player):
+		return "Ducharse"
+	return action_name()
 
 
 func interact(player: CatPlayer) -> bool:
 	if sink.can_use(player):
 		sink.use(player)
+		return true
+	if shower.can_use(player):
+		shower.use(player)
 		return true
 	return false
 
@@ -80,53 +88,12 @@ func _build_wc_room() -> void:
 	_add_toilet()
 
 
-## Ducha de esquina (blender/props/shower.blend): cuarto de círculo de 0,95 m
-## de radio con plato, mampara curva, puerta corredera abierta, alcachofa,
-## mando y estantes con champú, gel y jabón. Su origen es la esquina.
-const SHOWER_PATH := "res://assets/models/props/shower.glb"
-const SHOWER_RADIUS := 0.95
-const SHOWER_TRAY := 0.12
-const SHOWER_DOOR := Vector2(0.36, 0.7)  # tramo del arco sin cristal fijo (la entrada)
-
-
+## Ducha de esquina (ver ShowerStation): aquí se baña el gato.
 func _build_shower(right: float) -> void:
-	var corner := Vector3(right, 0, back(0.0))
-	var shower: Node3D = load(SHOWER_PATH).instantiate()
+	shower = ShowerStation.new()
 	shower.name = "Shower"
-	shower.position = corner
+	shower.position = Vector3(right, 0, back(0.0))
 	add_child(shower)
-	for node in shower.find_children("*", "MeshInstance3D", true, false):
-		(node as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	# colisión: el plato (se sube a él) y la mampara curva, menos la puerta
-	var body := StaticBody3D.new()
-	body.name = "ShowerBody"
-	body.position = corner
-	add_child(body)
-	var steps := 12
-	for i in steps:
-		var t0 := float(i) / steps
-		var t1 := float(i + 1) / steps
-		var mid := (t0 + t1) / 2
-		var a := deg_to_rad(180 + 90 * mid)
-		# del arco de Blender (x, y) a Godot (x, -y): el interior queda hacia -X y +Z
-		var dir := Vector3(cos(a), 0, -sin(a))
-		var chord := SHOWER_RADIUS * deg_to_rad(90.0 / steps) * 1.05
-		var tray := BoxShape3D.new()
-		tray.size = Vector3(SHOWER_RADIUS, SHOWER_TRAY, chord)
-		_add_shape(body, tray, dir * SHOWER_RADIUS / 2 + Vector3(0, SHOWER_TRAY / 2, 0), -atan2(dir.z, dir.x))
-		if mid > SHOWER_DOOR.x and mid < SHOWER_DOOR.y:
-			continue
-		var glass := BoxShape3D.new()
-		glass.size = Vector3(0.04, 1.9, chord)
-		_add_shape(body, glass, dir * SHOWER_RADIUS + Vector3(0, 1.0, 0), -atan2(dir.z, dir.x))
-
-
-func _add_shape(body: StaticBody3D, shape: Shape3D, pos: Vector3, yaw: float) -> void:
-	var col := CollisionShape3D.new()
-	col.shape = shape
-	col.position = pos
-	col.rotation.y = yaw
-	body.add_child(col)
 
 
 ## Inodoro contra el tabique lateral, mirando hacia la ducha (+X).

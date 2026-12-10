@@ -57,7 +57,10 @@ func _enter_room(index: int) -> void:
 
 func _update_action_hint() -> void:
 	if player.station != null:
-		action_label.text = "Clic: acariciar · F: abrir el grifo · E: salir"
+		if player.station.has_method("station_hint"):
+			action_label.text = player.station.station_hint()
+		else:
+			action_label.text = "Clic: acariciar · F: abrir el grifo · E: salir"
 		controls_label.visible = false
 		return
 	controls_label.visible = true
