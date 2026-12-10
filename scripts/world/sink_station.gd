@@ -1,21 +1,21 @@
 class_name SinkStation
 extends Node3D
-## Lavamanos con espejo. Con E cerca de él el gato se acerca, la cámara pasa a
-## sus ojos, el espejo muestra su reflejo y se ven sus manos; con clic se lava
-## las manos (sale agua del grifo). E o Esc para salir.
+## Lavamanos con espejo, a tamaño real (encimera a 0,85 m). Con E cerca de él
+## el gatito salta a la encimera, la cámara pasa a sus ojos, el espejo muestra
+## su reflejo y se ven sus manos; con clic se lava las manos (sale agua del
+## grifo). E o Esc para salir: baja de un salto.
 ## Origen: en el suelo, contra la pared; el frente mira hacia +Z.
 
 const MODEL_PATH := "res://assets/models/props/sink.glb"
-const USE_DISTANCE := 1.3  # metros desde el punto de uso para poder usarlo
+const USE_DISTANCE := 0.9  # metros desde delante del mueble para poder usarlo
 const WASH_TIME := 2.5
 
-## Medidas del mueble, a la escala del gato (mide ~1 m y sus ojos están a
-## 0,72 m): el espejo cubre la altura de su cabeza para que se vea entero.
-var counter_height := 0.44
-var cabinet_depth := 0.45
-var mirror_center := Vector3(0, 0.84, 0.04)
-var mirror_size := Vector2(0.62, 0.52)
-var faucet_tip := Vector3(0, 0.56, 0.13)
+## Medidas del mueble (las del modelo, ver _build_model).
+var counter_height := 0.85
+var cabinet_depth := 0.79
+var mirror_center := Vector3(0, 1.25, 0.1)
+var mirror_size := Vector2(0.9, 0.66)
+var faucet_tip := Vector3(0, 1.0, 0.5)
 
 var mirror: Mirror
 var _water: MeshInstance3D
@@ -36,19 +36,27 @@ func _ready() -> void:
 	_water = _make_water()
 
 
-## Punto donde se coloca el gato para usarlo (global).
+## Punto donde se coloca el gato para usarlo (global): sobre la encimera, a
+## la izquierda del grifo (si no, el grifo tapa su reflejo).
 func stand_point() -> Vector3:
-	return to_global(Vector3(0, 0, cabinet_depth + 0.32))
+	return to_global(Vector3(-0.3, counter_height, cabinet_depth - 0.15))
+
+
+## Donde baja al terminar: en el suelo, delante del mueble.
+func exit_point() -> Vector3:
+	return to_global(Vector3(0, 0, cabinet_depth + 0.3))
 
 
 func can_use(player: CatPlayer) -> bool:
-	return player.global_position.distance_to(stand_point()) < USE_DISTANCE
+	return player.global_position.distance_to(exit_point()) < USE_DISTANCE
 
 
 func use(player: CatPlayer) -> void:
 	_player = player
 	mirror.active = true
-	player.begin_station(self, stand_point(), mirror.global_position)
+	# mira de frente al espejo, a la altura de sus ojos
+	var look := stand_point() + global_basis.z * -1.0 + Vector3(0, player.eye_height(), 0)
+	player.begin_station(self, stand_point(), look)
 
 
 func on_station_click() -> void:
@@ -92,27 +100,30 @@ func _make_water() -> MeshInstance3D:
 	return mi
 
 
-## Modelo de Hunyuan (blender/props/sink.blend, 0,95 m de alto con el espejo).
-## Medidas tomadas del modelo: fondo a 0,332 m de su centro, mueble hasta
-## 0,42 m, cristal del espejo a 0,26 m del centro hacia atrás.
+## Modelo de Hunyuan a tamaño real (blender/props/sink.blend: 1,14 m de ancho,
+## 1,66 m de alto con el espejo). Medidas tomadas del modelo: fondo a 0,432 m
+## de su centro, frente de la encimera a 0,358 m, encimera a 0,85 m de alto,
+## cristal del espejo a 0,34 m del centro hacia atrás (de 0,92 a 1,58 m).
 func _build_model() -> void:
-	var back_offset := 0.332
-	counter_height = 0.42
-	cabinet_depth = back_offset + 0.29
-	mirror_center = Vector3(0, 0.75, back_offset - 0.258)
-	mirror_size = Vector2(0.45, 0.33)
-	faucet_tip = Vector3(0, 0.5, back_offset + 0.07)
+	var back_offset := 0.432
+	counter_height = 0.85
+	cabinet_depth = back_offset + 0.358
+	mirror_center = Vector3(0, 1.25, back_offset - 0.337)
+	mirror_size = Vector2(0.9, 0.66)
+	faucet_tip = Vector3(0, 1.0, back_offset + 0.1)
 	var model: Node3D = load(MODEL_PATH).instantiate()
 	model.name = "Model"
 	model.position.z = back_offset  # la parte de atrás contra la pared
 	add_child(model)
-	for node in model.find_children("*", "MeshInstance3D", true, false):
-		var mi := node as MeshInstance3D
-		var body := StaticBody3D.new()
-		var col := CollisionShape3D.new()
-		col.shape = mi.mesh.create_convex_shape(true, true)
-		body.add_child(col)
-		mi.add_child(body)
+	# colisión: solo el mueble (una caja), para poder subirse a la encimera
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1.1, counter_height, cabinet_depth)
+	col.shape = box
+	col.position = Vector3(0, counter_height / 2, cabinet_depth / 2)
+	body.add_child(col)
+	add_child(body)
 
 
 ## Mientras no está el modelo: mueble de madera, lavabo, grifo y marco del espejo.

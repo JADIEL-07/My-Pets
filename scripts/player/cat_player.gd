@@ -10,11 +10,16 @@ extends CharacterBody3D
 ## Se pulsó la tecla de acción (E) fuera de un mueble.
 signal interact_pressed
 
-const WALK_SPEED := 2.0
-const RUN_SPEED := 4.0
+## Tamaño del gato: 1 = el modelo tal cual (1 m de alto). De bebé mide 0,35 m
+## y crecerá hasta adulto; cámara, colisión y manos se ajustan a este valor.
+const BABY_SIZE := 0.35
+const ADULT_SIZE := 0.6
+
+const WALK_SPEED := 1.2
+const RUN_SPEED := 2.8
 const ACCEL := 10.0  # qué tan rápido alcanza la velocidad (y frena)
 const AIR_CONTROL := 0.3
-const JUMP_VELOCITY := 4.2
+const JUMP_VELOCITY := 3.6
 const TURN_SPEED := 10.0  # qué tan rápido gira el cuerpo hacia donde camina
 
 const MOUSE_SENSITIVITY := 0.0025  # radianes por píxel
@@ -22,18 +27,23 @@ const PITCH_MIN := -1.2  # ~ -70°
 const PITCH_MAX := 0.9  # ~ 50°
 const STATION_LOOK_RANGE := 0.35  # en un mueble solo se mira un poco alrededor
 
-# Cámara en tercera persona: pivote sobre el gato y distancia hacia atrás
-const THIRD_PIVOT := Vector3(0, 0.9, 0)
-const THIRD_DISTANCE := 2.6
-# Primera persona: ojos del gato (el modelo mira hacia +Z)
-const EYE_HEIGHT := 0.72
-const EYE_FORWARD := 0.22
+# Medidas del modelo a tamaño 1 (se multiplican por 'size')
+const MODEL_PIVOT := 0.9  # pivote de la cámara en tercera persona
+const MODEL_CAM_DISTANCE := 2.6
+const MODEL_EYE_HEIGHT := 0.72  # ojos (el modelo mira hacia +Z)
+const MODEL_EYE_FORWARD := 0.22
+const MODEL_RADIUS := 0.28  # cápsula de colisión
+const MODEL_HEIGHT := 0.95
+const MODEL_STRIDE_SPEED := 2.0  # m/s a los que la animación Walk va a velocidad 1.3
 const CAMERA_BLEND_TIME := 0.6  # cambio suave entre tercera y primera persona
 
 # Animación de caminar: velocidad de reproducción según lo rápido que va
-const WALK_ANIM_SPEED := 1.3  # a WALK_SPEED
-const MOVING_THRESHOLD := 0.2  # m/s: por debajo se considera quieto
+const WALK_ANIM_SPEED := 1.3
+const MOVING_THRESHOLD := 0.1  # m/s: por debajo se considera quieto
 
+## Tamaño actual del gato (ver BABY_SIZE / ADULT_SIZE).
+var size := BABY_SIZE:
+	set = set_size
 var first_person := false
 var pet: Pet
 var paws: CatPaws
@@ -69,9 +79,42 @@ func _ready() -> void:
 	cam_yaw.rotation.y = rotation.y + PI  # empieza detrás del gato
 	cam_pitch.rotation.x = -0.25
 	spring.add_excluded_object(get_rid())
-	camera.near = 0.05
+	camera.near = 0.02
+	set_size(size)
 	_apply_camera_mode(true)
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Cambia el tamaño del gato (al crecer): modelo, colisión y manos.
+func set_size(value: float) -> void:
+	size = value
+	if not is_node_ready():
+		return
+	pet.scale = Vector3.ONE * size
+	paws.scale = Vector3.ONE * size
+	var col := $Collision as CollisionShape3D
+	var capsule := (col.shape as CapsuleShape3D).duplicate() as CapsuleShape3D
+	capsule.radius = MODEL_RADIUS * size
+	capsule.height = MODEL_HEIGHT * size
+	col.shape = capsule
+	col.position.y = capsule.height / 2.0
+
+
+func eye_height() -> float:
+	return MODEL_EYE_HEIGHT * size
+
+
+func eye_forward() -> float:
+	return MODEL_EYE_FORWARD * size
+
+
+## Cámara en tercera persona: un poco más alta y lejos que el gato, para ver la casa.
+func third_pivot() -> float:
+	return MODEL_PIVOT * size + 0.25
+
+
+func third_distance() -> float:
+	return MODEL_CAM_DISTANCE * size + 0.6
 
 
 func _physics_process(delta: float) -> void:
@@ -107,10 +150,10 @@ func _physics_process(delta: float) -> void:
 
 func _process(_delta: float) -> void:
 	# La cámara sigue al gato (después de moverlo), mezclando tercera y primera persona
-	var eye := global_position + Vector3(0, EYE_HEIGHT, 0) + global_basis.z * EYE_FORWARD
-	var pivot := global_position + THIRD_PIVOT
+	var eye := global_position + Vector3(0, eye_height(), 0) + global_basis.z * eye_forward()
+	var pivot := global_position + Vector3(0, third_pivot(), 0)
 	cam_yaw.global_position = pivot.lerp(eye, _eye_blend)
-	spring.spring_length = THIRD_DISTANCE * (1.0 - _eye_blend)
+	spring.spring_length = third_distance() * (1.0 - _eye_blend)
 	# en primera persona la cámara no dibuja al gato (no se ve su propia cabeza)
 	camera.set_cull_mask_value(Mirror.LAYER_CAT, _eye_blend < 0.6)
 
@@ -123,7 +166,8 @@ func _update_animation() -> void:
 	if horizontal > MOVING_THRESHOLD and station == null:
 		if anim.current_animation != "Walk":
 			anim.play("Walk", 0.2)
-		anim.speed_scale = WALK_ANIM_SPEED * horizontal / WALK_SPEED
+		# patas cortas: cuanto más pequeño, más rápido mueve las patas
+		anim.speed_scale = clampf(WALK_ANIM_SPEED * horizontal / (MODEL_STRIDE_SPEED * size), 0.5, 3.5)
 	elif anim.current_animation == "Walk":
 		anim.speed_scale = 1.0
 		anim.play("Idle", 0.25)
@@ -185,19 +229,20 @@ func _apply_camera_mode(instant := false) -> void:
 	_blend_tween.tween_property(self, "_eye_blend", target, CAMERA_BLEND_TIME)
 
 
-## Usa un mueble: el gato se coloca en 'stand' mirando a 'look_at', la cámara
-## se acerca a sus ojos y aparecen sus manos. 'user' recibe los clics.
+## Usa un mueble: el gato salta hasta 'stand' (puede estar en alto, p. ej. la
+## encimera) mirando a 'look_at_point', la cámara se acerca a sus ojos y
+## aparecen sus manos. 'user' recibe los clics y puede tener exit_point().
 func begin_station(user: Node, stand: Vector3, look_at_point: Vector3) -> void:
 	station = user
 	velocity = Vector3.ZERO
 	var flat := look_at_point - stand
 	var body_yaw := atan2(flat.x, flat.z)  # el modelo mira hacia +Z
-	var eye := stand + Vector3(0, EYE_HEIGHT, 0) + Vector3(sin(body_yaw), 0, cos(body_yaw)) * EYE_FORWARD
+	var eye := stand + Vector3(0, eye_height(), 0) + Vector3(sin(body_yaw), 0, cos(body_yaw)) * eye_forward()
 	var to_target := look_at_point - eye
 	_station_yaw = body_yaw + PI
 	_station_pitch = atan2(to_target.y, Vector2(to_target.x, to_target.z).length())
+	_hop_to(stand)
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	t.tween_property(self, "global_position", Vector3(stand.x, global_position.y, stand.z), CAMERA_BLEND_TIME)
 	t.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, body_yaw), CAMERA_BLEND_TIME)
 	t.tween_property(cam_yaw, "rotation:y",
 			cam_yaw.rotation.y + angle_difference(cam_yaw.rotation.y, _station_yaw), CAMERA_BLEND_TIME)
@@ -216,7 +261,18 @@ func end_station() -> void:
 	paws.visible = false
 	cam_pitch.rotation.x = -0.25 if not first_person else cam_pitch.rotation.x
 	_apply_camera_mode()
+	if user.has_method("exit_point"):
+		_hop_to(user.exit_point())  # baja del mueble
 	user.on_station_exit()
+
+
+## Saltito en arco hasta 'target' (sube a un mueble o baja de él).
+func _hop_to(target: Vector3) -> void:
+	var start := global_position
+	var arc := maxf(0.15, absf(target.y - start.y) * 0.5 + 0.12)
+	create_tween().tween_method(func(t: float) -> void:
+		global_position = start.lerp(target, t) + Vector3(0, sin(t * PI) * arc, 0),
+		0.0, 1.0, CAMERA_BLEND_TIME * 0.8).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 
 ## Teclas del juego (se crean por código para no depender del editor).

@@ -41,9 +41,10 @@ func _build_props() -> void:
 		add_cylinder("Trunk", 0.18, 1.6, corner + Vector3(0, 0.8, 0), Color(0.45, 0.32, 0.22))
 		add_sphere("Leaves", 0.9, corner + Vector3(0, 2.1, 0), Color(0.3, 0.55, 0.28))
 	# Juguetes
-	add_box("ToyBox", Vector3(1.0, 0.7, 0.8), Vector3(-3.5, 0.35, 3.8), Color(0.9, 0.3, 0.3))
-	add_sphere("ToyBlock", 0.2, Vector3(-3.4, 0.9, 3.8), Color(0.3, 0.5, 1.0))
-	add_sphere("Ball", 0.3, Vector3(2.6, 0.3, 2.4), Color(1.0, 0.8, 0.1))
+	# Juguetes a la medida del gatito
+	add_box("ToyBox", Vector3(0.6, 0.4, 0.45), Vector3(-3.5, 0.2, 3.8), Color(0.9, 0.3, 0.3))
+	add_sphere("ToyBlock", 0.07, Vector3(-3.4, 0.47, 3.8), Color(0.3, 0.5, 1.0))
+	add_sphere("Ball", 0.12, Vector3(2.6, 0.12, 2.4), Color(1.0, 0.8, 0.1))
 	# Banco de madera
 	add_box("Bench", Vector3(2.0, 0.45, 0.6), Vector3(3.4, 0.225, 4.6), WOOD)
 

@@ -108,7 +108,8 @@ func _glass(node_name: String, size: Vector3, pos: Vector3) -> void:
 
 ## Inodoro contra el tabique lateral, mirando hacia la ducha (+X).
 func _add_toilet() -> void:
-	var pos := Vector3(WC_MIN_X + WALL / 2 + 0.38, 0.0, back(0.0) + 0.55)
+	# modelo de 0,50 x 0,63 x 0,78 m: el tanque toca el tabique
+	var pos := Vector3(WC_MIN_X + WALL / 2 + 0.34, 0.0, back(0.45))
 	if ResourceLoader.exists(TOILET_PATH):
 		var toilet: Node3D = load(TOILET_PATH).instantiate()
 		toilet.name = "Toilet"
