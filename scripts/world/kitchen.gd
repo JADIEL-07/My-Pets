@@ -7,6 +7,7 @@ extends Room
 
 const FRIDGE := preload("res://assets/models/props/fridge.glb")
 const CABINET := preload("res://assets/models/props/kitchen_cabinet.glb")
+const COUNTER := preload("res://assets/models/props/kitchen_counter.glb")  # mezón a juego (hecho a mano)
 const STOVE := preload("res://assets/models/props/stove.glb")
 const DINING := preload("res://assets/models/props/dining_set.glb")
 
@@ -25,7 +26,8 @@ func _build_props() -> void:
 	# Medidas reales: ancho (x), alto (y), fondo (z). Los de pared van con la
 	# parte de atrás contra la pared del fondo.
 	_place(FRIDGE, "Fridge", Vector3(-3.3, 0, back(0.0)), Vector3(0.8, 1.85, 0.75), true)
-	_place(CABINET, "Cabinet", Vector3(-1.6, 0, back(0.0)), Vector3(2.04, 2.12, 0.67), true)
+	_place(COUNTER, "Counter", Vector3(-2.1, 0, back(0.0)), Vector3(1.01, 2.12, 0.67), true)
+	_place(CABINET, "Cabinet", Vector3(-1.08, 0, back(0.0)), Vector3(1.04, 2.12, 0.67), true)
 	_place(STOVE, "Stove", Vector3(-0.17, 0, back(0.0)), Vector3(0.78, 0.94, 0.72), true)
 	_place(DINING, "Dining", Vector3(1.6, 0, 0.0), Vector3(2.4, 0.95, 1.6), false)
 	# Plato del gato en el suelo, delante de la cocina
