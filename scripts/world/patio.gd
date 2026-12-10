@@ -78,7 +78,9 @@ func _build_grass_tiles() -> void:
 			if on_path:
 				continue
 			var tile: Node3D = GRASS_TILE.instantiate()
-			tile.position = Vector3(x, 0.012, z)
+			# losa de la IA (blender/props/grass_tile_ai.blend): 2 x 2 m, la superficie a ras
+			tile.scale = Vector3(TILE_SIZE / 1.994, 0.25, TILE_SIZE / 1.623)
+			tile.position = Vector3(x, 0.012 - 0.474 * 0.25, z)
 			tile.rotation.y = PI / 2 * ((i * 7 + j * 3) % 4)  # variar las matitas
 			add_child(tile)
 
