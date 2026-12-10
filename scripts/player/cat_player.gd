@@ -37,7 +37,7 @@ const MODEL_HEIGHT := 0.95
 const MODEL_STRIDE_SPEED := 2.0  # m/s a los que la animación Walk va a velocidad 1.3
 const CAMERA_BLEND_TIME := 0.6  # cambio suave entre tercera y primera persona
 const NORMAL_FOV := 70.0
-const STATION_CAM_DISTANCE := 0.6  # cámara cerca del gato al usar la ducha
+const STATION_CAM_DISTANCE := 1.0  # en la ducha: se ve el gato entero y el estante detrás
 const STATION_FOV := 30.0  # zoom al usar un mueble (mirarse de cerca en el espejo)
 
 # Animación de caminar: velocidad de reproducción según lo rápido que va
@@ -175,7 +175,7 @@ func _process(_delta: float) -> void:
 	var eye := global_position + Vector3(0, eye_height(), 0) + global_basis.z * eye_forward()
 	var pivot := global_position + Vector3(0, third_pivot(), 0)
 	if station != null and not _station_fp:
-		pivot = global_position + Vector3(0, eye_height() * 0.8, 0)  # en la ducha gira alrededor del gato
+		pivot = global_position + Vector3(0, MODEL_HEIGHT * size * 0.5, 0)  # en la ducha: centro del cuerpo del gato
 	cam_yaw.global_position = pivot.lerp(eye, _eye_blend)
 	# usando un mueble en tercera persona (ducha) la cámara se acerca al gato
 	var dist := STATION_CAM_DISTANCE if (station != null and not _station_fp) else third_distance()
@@ -278,7 +278,7 @@ func begin_station(user: Node, stand: Vector3, look_at_point: Vector3, first_per
 	else:
 		# la cámara se pone delante del gato y lo mira a la cara
 		_station_yaw = body_yaw
-		_station_pitch = -0.35
+		_station_pitch = -0.2
 	_hop_to(stand)
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, body_yaw), CAMERA_BLEND_TIME)

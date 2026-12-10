@@ -60,6 +60,13 @@ func _build_collision() -> void:
 		var glass := BoxShape3D.new()
 		glass.size = Vector3(0.05, 1.9, chord)
 		_shape(fixed, glass, _arc_dir(mid) * RADIUS + Vector3(0, 1.05, 0), mid)
+	# estante con los botes (la cámara no se mete dentro)
+	var shelf := BoxShape3D.new()
+	shelf.size = Vector3(0.2, 0.26, 0.6)
+	var shelf_col := CollisionShape3D.new()
+	shelf_col.shape = shelf
+	shelf_col.position = Vector3(-0.1, 0.47, 0.66)
+	fixed.add_child(shelf_col)
 	# la puerta lleva su propia colisión y se mueve con ella
 	var door_body := _body(_door)
 	var door_steps := 6
