@@ -4,9 +4,12 @@ extends Room
 ## baño a la derecha; delante hay una valla de madera.
 
 const FENCE_HEIGHT := 1.2
-const GRASS := Color(0.42, 0.68, 0.35)
+const GRASS := Color(0.56, 0.84, 0.24)  # el mismo verde que las losas de césped
 const PATH := Color(0.78, 0.72, 0.6)
 const WOOD := Color(0.62, 0.45, 0.3)
+const TREE := preload("res://assets/models/props/tree.glb")
+const GRASS_TILE := preload("res://assets/models/props/grass_tile.glb")
+const TILE_SIZE := 2.0
 
 
 func _init() -> void:
@@ -36,10 +39,23 @@ func _build_props() -> void:
 	add_box("PathLeft", Vector3(6.2, 0.02, 1.6), Vector3(-3.8, 0.01, 0), PATH)
 	add_box("PathRight", Vector3(6.2, 0.02, 1.6), Vector3(3.8, 0.01, 0), PATH)
 	add_cylinder("Plaza", 1.8, 0.02, Vector3(0, 0.012, 0), PATH)
-	# Árboles en las esquinas
-	for corner in [Vector3(-5.2, 0, -5.2), Vector3(5.2, 0, -5.2), Vector3(-5.2, 0, 4.8), Vector3(5.2, 0, 4.8)]:
-		add_cylinder("Trunk", 0.18, 1.6, corner + Vector3(0, 0.8, 0), Color(0.45, 0.32, 0.22))
-		add_sphere("Leaves", 0.9, corner + Vector3(0, 2.1, 0), Color(0.3, 0.55, 0.28))
+	_build_grass_tiles()
+	# Árboles en las esquinas (blender/props/tree.blend, 4,8 m): choca solo el tronco
+	for corner in [Vector3(-5.0, 0, -5.0), Vector3(5.0, 0, -5.0), Vector3(-5.0, 0, 4.6), Vector3(5.0, 0, 4.6)]:
+		var tree: Node3D = TREE.instantiate()
+		tree.name = "Tree"
+		tree.position = corner
+		tree.rotation.y = corner.x * 0.7 + corner.z  # cada árbol girado distinto
+		add_child(tree)
+		var body := StaticBody3D.new()
+		var col := CollisionShape3D.new()
+		var trunk := CylinderShape3D.new()
+		trunk.radius = 0.35
+		trunk.height = 2.6
+		col.shape = trunk
+		col.position.y = 1.3
+		body.add_child(col)
+		tree.add_child(body)
 	# Juguetes
 	# Juguetes a la medida del gatito
 	add_box("ToyBox", Vector3(0.6, 0.4, 0.45), Vector3(-3.5, 0.2, 3.8), Color(0.9, 0.3, 0.3))
@@ -47,6 +63,24 @@ func _build_props() -> void:
 	add_sphere("Ball", 0.12, Vector3(2.6, 0.12, 2.4), Color(1.0, 0.8, 0.1))
 	# Banco de madera
 	add_box("Bench", Vector3(2.0, 0.45, 0.6), Vector3(3.4, 0.225, 4.6), WOOD)
+
+
+## Losas de césped de 2 x 2 m (blender/props/grass_tile.blend) por todo el
+## patio, menos donde van los caminitos y la plazoleta (ahí se ve el suelo liso).
+## Solo decoran: el suelo de la sala sigue siendo el que se pisa.
+func _build_grass_tiles() -> void:
+	var n := int(room_width / TILE_SIZE)
+	for i in n:
+		for j in n:
+			var x := -room_width / 2 + TILE_SIZE * (i + 0.5)
+			var z := -room_depth / 2 + TILE_SIZE * (j + 0.5)
+			var on_path := (absf(x) < 1.0 and z < 3.0) or absf(z) < 1.0
+			if on_path:
+				continue
+			var tile: Node3D = GRASS_TILE.instantiate()
+			tile.position = Vector3(x, 0.012, z)
+			tile.rotation.y = PI / 2 * ((i * 7 + j * 3) % 4)  # variar las matitas
+			add_child(tile)
 
 
 ## Valla de madera en el lado delantero (abierto): postes y dos travesaños.
