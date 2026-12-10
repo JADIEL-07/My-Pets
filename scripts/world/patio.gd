@@ -3,7 +3,8 @@ extends Room
 ## Las habitaciones dan a él: dormitorio al fondo, cocina a la izquierda y
 ## baño a la derecha; delante hay una valla de madera.
 
-const FENCE_HEIGHT := 1.2
+const FENCE_HEIGHT := 1.0
+const FENCE := preload("res://assets/models/props/fence.glb")
 const GRASS := Color(0.56, 0.84, 0.24)  # el mismo verde que las losas de césped
 const PATH := Color(0.78, 0.72, 0.6)
 const WOOD := Color(0.62, 0.45, 0.3)
@@ -133,11 +134,29 @@ func _build_grass_floor() -> void:
 
 ## Valla de madera en el lado delantero (abierto): postes y dos travesaños.
 func _build_fence() -> void:
+	# Tramos de la valla de Hunyuan (blender/props/fence_ai.blend, 1 m de alto)
+	# ajustados para cubrir todo el frente; una sola caja de colisión.
 	var z := room_depth / 2 - 0.1
-	var half := room_width / 2
-	var x := -half
-	while x <= half + 0.01:
-		add_box("FencePost", Vector3(0.12, FENCE_HEIGHT, 0.12), Vector3(x, FENCE_HEIGHT / 2, z), WOOD)
-		x += 1.0
-	for y in [0.4, 0.95]:
-		add_box("FenceRail", Vector3(room_width, 0.1, 0.06), Vector3(0, y, z), WOOD.darkened(0.1))
+	var segments := 5
+	var seg_w := room_width / segments
+	for i in segments:
+		var part: Node3D = FENCE.instantiate()
+		add_child(part)
+		var box := AABB()
+		var first := true
+		for node in part.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			var b := part.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		part.scale = Vector3(seg_w / box.size.x, FENCE_HEIGHT / box.size.y, 1.0)
+		part.position = Vector3(-room_width / 2 + seg_w * (i + 0.5) - box.get_center().x * part.scale.x,
+				-box.position.y * part.scale.y, z - box.get_center().z)
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(room_width, FENCE_HEIGHT, 0.2)
+	col.shape = shape
+	col.position = Vector3(0, FENCE_HEIGHT / 2, z)
+	body.add_child(col)
+	add_child(body)
