@@ -37,7 +37,7 @@ const MODEL_HEIGHT := 0.95
 const MODEL_STRIDE_SPEED := 2.0  # m/s a los que la animaciÃ³n Walk va a velocidad 1.3
 const CAMERA_BLEND_TIME := 0.6  # cambio suave entre tercera y primera persona
 const NORMAL_FOV := 70.0
-const STATION_FOV := 42.0  # zoom al usar un mueble (mirarse de cerca en el espejo)
+const STATION_FOV := 30.0  # zoom al usar un mueble (mirarse de cerca en el espejo)
 
 # AnimaciÃ³n de caminar: velocidad de reproducciÃ³n segÃºn lo rÃ¡pido que va
 const WALK_ANIM_SPEED := 1.3
@@ -196,6 +196,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_first_person(false)
 			MOUSE_BUTTON_LEFT:
 				pet.pet_reaction()
+	elif station != null and event.is_action_pressed("station_action"):
+		if station.has_method("on_station_action"):
+			station.on_station_action()
 	elif station != null and (event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel")):
 		end_station()
 	elif event.is_action_pressed("toggle_camera"):
@@ -279,7 +282,7 @@ static func _ensure_input_actions() -> void:
 		"move_forward": [KEY_W, KEY_UP], "move_back": [KEY_S, KEY_DOWN],
 		"move_left": [KEY_A, KEY_LEFT], "move_right": [KEY_D, KEY_RIGHT],
 		"jump": [KEY_SPACE], "run": [KEY_SHIFT],
-		"toggle_camera": [KEY_V], "interact": [KEY_E],
+		"toggle_camera": [KEY_V], "interact": [KEY_E], "station_action": [KEY_F],
 	}
 	for action in keys:
 		if InputMap.has_action(action):

@@ -11,9 +11,9 @@ const MODEL_PATH := "res://assets/models/props/sink.glb"
 const USE_DISTANCE := 1.0  # metros desde delante del taburete para poder usarlo
 const WASH_TIME := 2.5
 ## Taburete: la encimera (0,85 m) queda a media altura del gatito (0,35 m).
-const STOOL_HEIGHT := 0.76
-## El taburete va a la izquierda del grifo para que no le tape la cara.
-const STOOL_X := -0.16
+const STOOL_HEIGHT := 0.8
+## Taburete centrado frente al espejo (el grifo está a la derecha del lavabo).
+const STOOL_X := 0.0
 const STOOL_SIZE := Vector2(0.34, 0.3)
 const STOOL_COLOR := Color(0.55, 0.78, 0.6)
 
@@ -62,12 +62,19 @@ func can_use(player: CatPlayer) -> bool:
 func use(player: CatPlayer) -> void:
 	_player = player
 	mirror.active = true
-	# mira de frente al espejo, un poco hacia arriba (estÃ¡ bajo)
-	var look := stand_point() + global_basis.z * -1.0 + Vector3(0, player.eye_height() + 0.12, 0)
+	# mira de frente al centro del espejo, donde aparece su cara
+	var look := mirror.global_position
+	look.y = stand_point().y + player.eye_height() - 0.02
 	player.begin_station(self, stand_point(), look)
 
 
+## Clic: acariciarlo. Lo ves reaccionar en el espejo, como si estuviera delante.
 func on_station_click() -> void:
+	_player.pet.pet_reaction()
+
+
+## Tecla F: abrir el grifo.
+func on_station_action() -> void:
 	_wash_left = WASH_TIME
 
 
@@ -115,7 +122,7 @@ func _build_model() -> void:
 	cabinet_depth = 0.56
 	mirror_center = Vector3(0, 1.095, 0.036)  # cara del cristal
 	mirror_size = Vector2(0.54, 0.39)
-	faucet_tip = Vector3(0, 0.93, 0.14)
+	faucet_tip = Vector3(0.2, 0.93, 0.14)
 	var model: Node3D = load(MODEL_PATH).instantiate()
 	model.name = "Model"
 	add_child(model)
