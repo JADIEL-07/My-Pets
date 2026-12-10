@@ -8,7 +8,8 @@ const GRASS := Color(0.56, 0.84, 0.24)  # el mismo verde que las losas de céspe
 const PATH := Color(0.78, 0.72, 0.6)
 const WOOD := Color(0.62, 0.45, 0.3)
 const TREE := preload("res://assets/models/props/tree.glb")
-const GRASS_TILE := preload("res://assets/models/props/grass_tile.glb")
+const GRASS_TEXTURE := preload("res://assets/textures/grass_patio.png")
+const GRASS_REPEAT := 2.5  # metros que ocupa una copia de la textura
 const TILE_SIZE := 2.0
 
 
@@ -39,12 +40,12 @@ func _build_props() -> void:
 	add_box("PathLeft", Vector3(6.2, 0.02, 1.6), Vector3(-3.8, 0.01, 0), PATH)
 	add_box("PathRight", Vector3(6.2, 0.02, 1.6), Vector3(3.8, 0.01, 0), PATH)
 	add_cylinder("Plaza", 1.8, 0.02, Vector3(0, 0.012, 0), PATH)
-	_build_grass_tiles()
+	_build_grass_floor()
 	# Árboles en las esquinas (blender/props/tree.blend, 4,8 m): choca solo el tronco
 	for corner in [Vector3(-5.0, 0, -5.0), Vector3(5.0, 0, -5.0), Vector3(-5.0, 0, 4.6), Vector3(5.0, 0, 4.6)]:
 		var tree: Node3D = TREE.instantiate()
 		tree.name = "Tree"
-		tree.position = corner + Vector3(0, 0.04, 0)  # la base de césped por encima de las losas
+		tree.position = corner
 		for node in tree.find_children("*", "MeshInstance3D", true, false):
 			var mi := node as MeshInstance3D
 			for s in mi.mesh.get_surface_count():
@@ -73,24 +74,18 @@ func _build_props() -> void:
 	add_box("Bench", Vector3(2.0, 0.45, 0.6), Vector3(3.4, 0.225, 4.6), WOOD)
 
 
-## Losas de césped de 2 x 2 m (blender/props/grass_tile.blend) por todo el
-## patio, menos donde van los caminitos y la plazoleta (ahí se ve el suelo liso).
-## Solo decoran: el suelo de la sala sigue siendo el que se pisa.
-func _build_grass_tiles() -> void:
-	var n := int(room_width / TILE_SIZE)
-	for i in n:
-		for j in n:
-			var x := -room_width / 2 + TILE_SIZE * (i + 0.5)
-			var z := -room_depth / 2 + TILE_SIZE * (j + 0.5)
-			var on_path := (absf(x) < 1.0 and z < 3.0) or absf(z) < 1.0
-			if on_path:
-				continue
-			var tile: Node3D = GRASS_TILE.instantiate()
-			# losa de la IA (blender/props/grass_tile_ai.blend): 2 x 2 m, la superficie a ras
-			tile.scale = Vector3(TILE_SIZE * 1.12 / 1.994, 0.25, TILE_SIZE * 1.12 / 1.628)  # se solapan: bordes redondeados
-			tile.position = Vector3(x, 0.015 - 0.298 * 0.25, z)  # césped del modelo a 0,298 m
-			tile.rotation.y = PI / 2 * ((i * 7 + j * 3) % 4)  # variar las matitas
-			add_child(tile)
+## Césped del patio en una sola pieza: el suelo de la sala lleva la textura del
+## dibujo (assets/textures/grass_patio.png, sacada de la losa de Hunyuan en
+## blender/props/grass_tile_ai.blend), repetida cada GRASS_REPEAT metros.
+func _build_grass_floor() -> void:
+	var floor_mesh := get_node("Floor") as MeshInstance3D
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = GRASS_TEXTURE
+	mat.uv1_triplanar = true
+	mat.uv1_world_triplanar = true
+	mat.uv1_scale = Vector3.ONE / GRASS_REPEAT
+	mat.roughness = 0.9
+	floor_mesh.material_override = mat
 
 
 ## Valla de madera en el lado delantero (abierto): postes y dos travesaños.
