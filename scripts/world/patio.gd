@@ -104,6 +104,16 @@ func _scatter_nature() -> void:
 		item.rotation.y = rng.randf() * TAU
 		item.scale = Vector3.ONE * rng.randf_range(0.7, 1.4)
 		add_child(item)
+		# colisión: una cápsula baja del tamaño del grupito de piedras
+		var body := StaticBody3D.new()
+		var col := CollisionShape3D.new()
+		var cyl := CylinderShape3D.new()
+		cyl.radius = 0.24
+		cyl.height = 0.18
+		col.shape = cyl
+		col.position.y = 0.09
+		body.add_child(col)
+		item.add_child(body)
 		placed += 1
 
 

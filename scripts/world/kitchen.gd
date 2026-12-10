@@ -9,7 +9,6 @@ const FRIDGE := preload("res://assets/models/props/fridge.glb")
 const CABINET := preload("res://assets/models/props/kitchen_cabinet.glb")
 const COUNTER := preload("res://assets/models/props/kitchen_counter.glb")  # mezón a juego (hecho a mano)
 const STOVE := preload("res://assets/models/props/stove.glb")
-const DINING := preload("res://assets/models/props/dining_set.glb")
 
 
 func _init() -> void:
@@ -29,7 +28,6 @@ func _build_props() -> void:
 	_place(COUNTER, "Counter", Vector3(-2.1, 0, back(0.0)), Vector3(1.01, 2.12, 0.67), true)
 	_place(CABINET, "Cabinet", Vector3(-1.08, 0, back(0.0)), Vector3(1.04, 2.12, 0.67), true)
 	_place(STOVE, "Stove", Vector3(-0.17, 0, back(0.0)), Vector3(0.78, 0.94, 0.72), true)
-	_place(DINING, "Dining", Vector3(1.6, 0, 0.0), Vector3(2.4, 0.95, 1.6), false)
 	# Plato del gato en el suelo, delante de la cocina
 	add_cylinder("CatBowl", 0.13, 0.06, Vector3(0.6, 0.03, back(1.1)), Color(0.95, 0.45, 0.5))
 	add_cylinder("CatFood", 0.1, 0.02, Vector3(0.6, 0.065, back(1.1)), Color(0.6, 0.4, 0.25))

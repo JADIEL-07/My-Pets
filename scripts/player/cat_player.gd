@@ -25,7 +25,7 @@ const TURN_SPEED := 10.0  # qué tan rápido gira el cuerpo hacia donde camina
 const MOUSE_SENSITIVITY := 0.0025  # radianes por píxel
 const PITCH_MIN := -1.2  # ~ -70°
 const PITCH_MAX := 0.9  # ~ 50°
-const STATION_LOOK_RANGE := 0.35  # en un mueble solo se mira un poco alrededor
+const STATION_LOOK_RANGE := 1.0  # en el lavamanos se mira alrededor (~57° a cada lado y abajo)
 
 # Medidas del modelo a tamaño 1 (se multiplican por 'size')
 const MODEL_PIVOT := 0.9  # pivote de la cámara en tercera persona
@@ -38,7 +38,7 @@ const MODEL_STRIDE_SPEED := 2.0  # m/s a los que la animación Walk va a velocid
 const CAMERA_BLEND_TIME := 0.6  # cambio suave entre tercera y primera persona
 const NORMAL_FOV := 70.0
 const STATION_CAM_DISTANCE := 1.0  # en la ducha: se ve el gato entero y el estante detrás
-const STATION_FOV := 30.0  # zoom al usar un mueble (mirarse de cerca en el espejo)
+const STATION_FOV := 55.0  # poco zoom al usar el lavamanos: se ve el espejo y alrededor
 
 # Animación de caminar: velocidad de reproducción según lo rápido que va
 const WALK_ANIM_SPEED := 1.3
