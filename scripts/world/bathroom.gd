@@ -30,7 +30,7 @@ func action_name() -> String:
 
 
 func action_name_for(player: CatPlayer) -> String:
-	return "Lavarse las manos" if sink.can_use(player) else action_name()
+	return "Mirarse en el espejo" if sink.can_use(player) else action_name()
 
 
 func interact(player: CatPlayer) -> bool:

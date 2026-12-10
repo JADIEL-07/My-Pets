@@ -7,7 +7,6 @@ extends Node3D
 ## Capas visuales del juego.
 const LAYER_WORLD := 1
 const LAYER_CAT := 2  # el gato: el espejo lo ve; en primera persona el jugador no
-const LAYER_FP := 3  # manos en primera persona: no salen en el reflejo
 
 @export var size := Vector2(0.7, 0.55)
 @export var resolution := 768

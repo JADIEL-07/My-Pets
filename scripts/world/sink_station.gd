@@ -1,8 +1,8 @@
-class_name SinkStation
+﻿class_name SinkStation
 extends Node3D
-## Lavamanos con espejo, a tamaño real (encimera a 0,85 m). Delante tiene un
+## Lavamanos con espejo, a tamaÃ±o real (encimera a 0,85 m). Delante tiene un
 ## taburete para el gatito: con E se sube, la encimera le queda por la cintura
-## y en el espejo se ve de medio cuerpo para arriba; la cámara pasa a sus ojos
+## y en el espejo se ve de medio cuerpo para arriba; la cÃ¡mara pasa a sus ojos
 ## y se ven sus manos; con clic se lava las manos (sale agua del grifo).
 ## E o Esc para salir: baja de un salto.
 ## Origen: en el suelo, contra la pared; el frente mira hacia +Z.
@@ -62,14 +62,13 @@ func can_use(player: CatPlayer) -> bool:
 func use(player: CatPlayer) -> void:
 	_player = player
 	mirror.active = true
-	# mira de frente al espejo, un poco hacia arriba (está bajo)
+	# mira de frente al espejo, un poco hacia arriba (estÃ¡ bajo)
 	var look := stand_point() + global_basis.z * -1.0 + Vector3(0, player.eye_height() + 0.12, 0)
 	player.begin_station(self, stand_point(), look)
 
 
 func on_station_click() -> void:
 	_wash_left = WASH_TIME
-	_player.paws.wash(WASH_TIME)
 
 
 func on_station_exit() -> void:
@@ -110,7 +109,7 @@ func _make_water() -> MeshInstance3D:
 
 ## Modelo hecho en Blender (blender/props/sink.blend): 0,86 m de ancho, fondo
 ## 0,56 m, encimera a 0,85 m y espejo en la pared justo encima. La parte de
-## atrás del modelo está en su origen. Medidas tomadas del modelo.
+## atrÃ¡s del modelo estÃ¡ en su origen. Medidas tomadas del modelo.
 func _build_model() -> void:
 	counter_height = 0.85
 	cabinet_depth = 0.56
@@ -120,7 +119,7 @@ func _build_model() -> void:
 	var model: Node3D = load(MODEL_PATH).instantiate()
 	model.name = "Model"
 	add_child(model)
-	# colisión: solo el mueble (una caja), para poder subirse a la encimera
+	# colisiÃ³n: solo el mueble (una caja), para poder subirse a la encimera
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var box := BoxShape3D.new()
@@ -131,7 +130,7 @@ func _build_model() -> void:
 	add_child(body)
 
 
-## Taburete del gatito delante del mueble (se puede subir también saltando).
+## Taburete del gatito delante del mueble (se puede subir tambiÃ©n saltando).
 func _build_stool() -> void:
 	var z := cabinet_depth + STOOL_SIZE.y / 2 + 0.02
 	_box(Vector3(STOOL_SIZE.x, 0.05, STOOL_SIZE.y), Vector3(STOOL_X, STOOL_HEIGHT - 0.025, z), STOOL_COLOR, true)
@@ -142,7 +141,7 @@ func _build_stool() -> void:
 	_box(Vector3(STOOL_SIZE.x - 0.06, 0.03, 0.03), Vector3(STOOL_X, 0.25, z + STOOL_SIZE.y / 2 - 0.03), STOOL_COLOR.darkened(0.2), false)
 
 
-## Mientras no está el modelo: mueble de madera, lavabo, grifo y marco del espejo.
+## Mientras no estÃ¡ el modelo: mueble de madera, lavabo, grifo y marco del espejo.
 func _build_placeholder() -> void:
 	var wood := Color(0.86, 0.5, 0.2)
 	_box(Vector3(0.9, counter_height - 0.06, cabinet_depth), Vector3(0, (counter_height - 0.06) / 2, cabinet_depth / 2), wood, true)
