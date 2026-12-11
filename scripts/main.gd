@@ -66,8 +66,11 @@ func _ready() -> void:
 const ROOF_RISE := 2.4
 const ROOF_OVERHANG := 0.5
 const ROOF_THICK := 0.2
-const ROOF_COLOR := Color(0.78, 0.33, 0.22)
+const ROOF_COLOR := Color(0.9, 0.38, 0.22)
 const HOUSE_WALL := Color(0.96, 0.92, 0.84)
+const TRIM_COLOR := Color(1.0, 0.93, 0.78)  # tablas de remate y alero
+const TILE_R := 0.13  # radio de cada hilera de tejas
+const TILE_STEP := 0.2
 
 
 func _build_house_roof(patio_half: float, wing_depth: float, wing_len: float, wall_h: float) -> void:
@@ -103,16 +106,25 @@ func _gable_roof(parent: Node3D, center: Vector3, length: float, depth: float, a
 	var w := length + ROOF_OVERHANG * 2
 	for s in [-1.0, 1.0]:
 		var c := Vector3(0, (ROOF_RISE - ROOF_OVERHANG * tan(slope)) / 2, s * half_d / 2.0)
-		var slab := _solid(roof, Vector3(w, ROOF_THICK, slab_len), c, ROOF_COLOR)
+		var slab := _solid(roof, Vector3(w, ROOF_THICK, slab_len), c, ROOF_COLOR.darkened(0.35))
 		slab.rotation.x = s * slope
-		var rows := int(slab_len / 0.45)
+		# tejas: hileras de medio cilindro (estilo caricatura), alternando dos tonos
+		var rows := int(slab_len / TILE_STEP)
 		for i in rows:
 			var t := (i + 0.5) / rows
-			var row := _solid(roof, Vector3(w, 0.06, 0.09),
-					c + Vector3(0, ROOF_THICK / 2 + 0.02, (t - 0.5) * slab_len).rotated(Vector3.RIGHT, s * slope),
-					ROOF_COLOR.darkened(0.15), false)
-			row.rotation.x = s * slope
-	_solid(roof, Vector3(w + 0.1, 0.24, 0.34), Vector3(0, ROOF_RISE + 0.05, 0), ROOF_COLOR.darkened(0.3), false)
+			var p := c + Vector3(0, ROOF_THICK / 2, (t - 0.5) * slab_len).rotated(Vector3.RIGHT, s * slope)
+			var tile := _cylinder_x(roof, TILE_R, w - 0.04, p, ROOF_COLOR if i % 2 == 0 else ROOF_COLOR.lightened(0.12))
+			tile.rotation.x = s * slope
+		# alero: tabla crema a lo largo del borde bajo del faldón
+		var eave := c + Vector3(0, -0.02, slab_len / 2).rotated(Vector3.RIGHT, s * slope)
+		var fascia := _solid(roof, Vector3(w + 0.08, 0.26, 0.1), eave, TRIM_COLOR, false)
+		fascia.rotation.x = s * slope
+		# tablas de remate en los extremos: tapan el corte de las tejas
+		for e in [-1.0, 1.0]:
+			var board := _solid(roof, Vector3(0.14, 0.34, slab_len + 0.1), c + Vector3(e * (w / 2 + 0.05), 0.06, 0), TRIM_COLOR, false)
+			board.rotation.x = s * slope
+	# cumbrera redonda
+	_cylinder_x(roof, 0.2, w + 0.3, Vector3(0, ROOF_RISE + 0.08, 0), ROOF_COLOR.darkened(0.2))
 	for k in 2:
 		if not gables[k]:
 			continue
@@ -128,6 +140,24 @@ func _gable_roof(parent: Node3D, center: Vector3, length: float, depth: float, a
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		gable.material_override = mat
 		roof.add_child(gable)
+
+
+## Cilindro tumbado a lo largo de X (tejas y cumbrera).
+func _cylinder_x(parent: Node3D, radius: float, length: float, pos: Vector3, color: Color) -> Node3D:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = radius
+	mesh.bottom_radius = radius
+	mesh.height = length
+	mesh.radial_segments = 16
+	var holder := Node3D.new()
+	holder.position = pos
+	parent.add_child(holder)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.rotation.z = PI / 2
+	mi.material_override = _flat(color)
+	holder.add_child(mi)
+	return holder
 
 
 func _solid(parent: Node3D, size: Vector3, pos: Vector3, color: Color, collide := true) -> MeshInstance3D:

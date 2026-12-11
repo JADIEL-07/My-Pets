@@ -29,7 +29,16 @@ func action_name() -> String:
 # --- Dormir en la cama --------------------------------------------------------
 ## Colchón (medido en blender/props/build_bed.py): el gatito se acuesta encima.
 const MATTRESS_TOP := 0.62
-const SLEEP_SPOT := Vector3(0.0, 0.0, -0.05)  # respecto a la cama, cerca de la almohada
+const SLEEP_SPOT := Vector3(0.0, 0.1, 0.05)  # respecto a la cama: cabeza en la almohada
+## En la pose Lie el cuerpo (tumbado, cabeza hacia atrás) queda a ~0,95 y el
+## centro del cuerpo a ~1,1 unidades del modelo por encima de su origen.
+const LIE_BODY_LIFT := 0.95
+const LIE_CENTER := 1.1
+
+
+## La cámara gira alrededor del cuerpo tumbado, no del origen del gato.
+func station_pivot_height(player: CatPlayer) -> float:
+	return LIE_CENTER * player.size
 const BED_USE_DISTANCE := 1.6
 
 var _bed_pos := Vector3.ZERO
@@ -46,10 +55,13 @@ func interact(player: CatPlayer) -> bool:
 	if not _near_bed(player):
 		return false
 	_sleeper = player
-	var spot := to_global(_bed_pos + SLEEP_SPOT + Vector3(0, MATTRESS_TOP, 0))
+	# la pose Lie sube el cuerpo ~0,95 del modelo: el origen va por debajo del colchón
+	var lift := LIE_BODY_LIFT * player.size
+	var spot := to_global(_bed_pos + SLEEP_SPOT + Vector3(0, MATTRESS_TOP - lift, 0))
 	# se acuesta mirando a los pies de la cama (+Z de la sala)
 	player.begin_station(self, spot, spot + global_basis.z, false)
 	player.pet.set_sleeping(true)
+	player.pet.anim.play("Lie", 0.6)  # pose tumbada hecha para la cama
 	if player.stats:
 		player.stats.sleeping = true  # dormir recupera la barra de sueño
 	pet_in_bed(true)
@@ -62,11 +74,11 @@ func _near_bed(player: CatPlayer) -> bool:
 
 ## Cámara desde arriba de la cama mirando al gato dormido.
 func station_camera() -> Vector2:
-	return Vector2(0.0, -0.7)
+	return Vector2(0.0, -0.75)  # desde los pies, mirando la cara del gato
 
 
 func station_distance() -> float:
-	return 1.15
+	return 1.25
 
 
 func station_hint() -> String:

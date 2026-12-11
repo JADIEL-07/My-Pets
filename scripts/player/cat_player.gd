@@ -50,6 +50,7 @@ var size := BABY_SIZE:
 var first_person := false
 ## Necesidades de la mascota (las pone la escena principal).
 var stats: PetStats
+var _spring_mask := 1
 
 
 ## Cuidar a la mascota: sube una necesidad si hay estadísticas.
@@ -184,11 +185,20 @@ func _process(_delta: float) -> void:
 	var pivot := global_position + Vector3(0, third_pivot(), 0)
 	if station != null and not _station_fp:
 		pivot = global_position + Vector3(0, MODEL_HEIGHT * size * 0.5, 0)  # en la ducha: centro del cuerpo del gato
+		if station.has_method("station_pivot_height"):
+			pivot = global_position + Vector3(0, station.station_pivot_height(self), 0)
 	cam_yaw.global_position = pivot.lerp(eye, _eye_blend)
 	# usando un mueble en tercera persona (ducha) la cámara se acerca al gato
 	var dist := STATION_CAM_DISTANCE if (station != null and not _station_fp) else third_distance()
 	if station != null and station.has_method("station_distance"):
 		dist = station.station_distance()
+	# con encuadre fijo (cama) la cámara no choca con el colchón ni la manta
+	var free_cam: bool = station != null and station.has_method("station_distance")
+	if free_cam and spring.collision_mask != 0:
+		_spring_mask = spring.collision_mask
+		spring.collision_mask = 0
+	elif not free_cam and spring.collision_mask == 0:
+		spring.collision_mask = _spring_mask
 	spring.spring_length = lerpf(spring.spring_length, dist * (1.0 - _eye_blend), 0.15)
 	# en primera persona la cámara no dibuja al gato (no se ve su propia cabeza)
 	camera.set_cull_mask_value(Mirror.LAYER_CAT, _eye_blend < 0.6)
