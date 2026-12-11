@@ -56,12 +56,64 @@ func _build_shell() -> void:
 	_wall("left", Vector3(-w / 2 + WALL / 2, 0, 0), d, true, side_color)
 	_wall("right", Vector3(w / 2 - WALL / 2, 0, 0), d, true, side_color)
 
+	if has_ceiling:
+		_build_roof()
+
 	room_light = OmniLight3D.new()
 	room_light.name = "RoomLight"
 	room_light.position = Vector3(0, h - 0.5, 0)
 	room_light.omni_range = maxf(w, d) * 1.2
 	room_light.light_energy = 1.3
 	add_child(room_light)
+
+
+## Tejado a dos aguas (triangular) sobre el techo: dos faldones de tejas que
+## suben desde la pared delantera y la trasera hasta la cumbrera, con alero, y
+## los hastiales (triángulos de pared) cerrando los lados. Solo se ve desde fuera.
+const ROOF_RISE := 2.2  # altura de la cumbrera sobre el techo
+const ROOF_OVERHANG := 0.45
+const ROOF_THICK := 0.18
+const ROOF_COLOR := Color(0.78, 0.33, 0.22)  # teja roja
+const RIDGE_COLOR := Color(0.6, 0.24, 0.17)
+
+
+func _build_roof() -> void:
+	var w := room_width + ROOF_OVERHANG * 2
+	var half_d := room_depth / 2 + ROOF_OVERHANG
+	var base := room_height + 0.2
+	var slope := atan2(ROOF_RISE, room_depth / 2)
+	var slab_len := half_d / cos(slope)
+	for s in [-1.0, 1.0]:  # faldón trasero y delantero
+		var slab := add_box("RoofSlab", Vector3(w, ROOF_THICK, slab_len),
+				Vector3(0, base + (ROOF_RISE - ROOF_OVERHANG * tan(slope)) / 2, s * half_d / 2.0), ROOF_COLOR)
+		slab.rotation.x = s * slope
+		# hileras de tejas: listones algo más oscuros a lo largo del faldón
+		var rows := int(slab_len / 0.5)
+		for i in rows:
+			var t := (i + 0.5) / rows
+			var row := add_box("RoofTiles", Vector3(w, 0.05, 0.08),
+					slab.position + Vector3(0, ROOF_THICK / 2 + 0.02, (t - 0.5) * slab_len).rotated(Vector3.RIGHT, s * slope),
+					ROOF_COLOR.darkened(0.15))
+			row.rotation.x = s * slope
+	add_box("RoofRidge", Vector3(w + 0.1, 0.22, 0.3), Vector3(0, base + ROOF_RISE + 0.05, 0), RIDGE_COLOR)
+	for side in [-1.0, 1.0]:  # hastiales
+		var gable := MeshInstance3D.new()
+		gable.name = "Gable"
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var x: float = side * (room_width / 2 - WALL / 2)
+		var a := Vector3(x, base, -room_depth / 2)
+		var b := Vector3(x, base, room_depth / 2)
+		var c := Vector3(x, base + ROOF_RISE, 0)
+		st.set_normal(Vector3(side, 0, 0))
+		for v in ([a, c, b] if side > 0 else [a, b, c]):
+			st.add_vertex(v)
+		gable.mesh = st.commit()
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = wall_color.darkened(0.05)
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		gable.material_override = mat
+		add_child(gable)
 
 
 ## Pared de largo 'length' centrada en 'center' (a lo largo de Z si 'along_z').
