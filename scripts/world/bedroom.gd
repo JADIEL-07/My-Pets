@@ -43,6 +43,7 @@ const BED_USE_DISTANCE := 1.6
 
 var _bed_pos := Vector3.ZERO
 var _sleeper: CatPlayer
+var _cover: MeshInstance3D
 
 
 func action_name_for(player: CatPlayer) -> String:
@@ -152,9 +153,57 @@ func _build_props() -> void:
 ## Al acostarse aparece la manta que la arropa; al levantarse, la manta estirada.
 func pet_in_bed(value: bool) -> void:
 	for node in _sleep_blanket:
-		node.visible = value
+		# la manta con bulto del modelo era para el gato grande de antes y lo
+		# atravesaba: en su lugar va una cobija a medida (_sleep_cover)
+		node.visible = value and not (String(node.name).begins_with("SleepBlanket") or String(node.name).begins_with("SleepFold"))
 	for node in _day_blanket:
 		node.visible = not value
+	if value and _cover == null:
+		_cover = _make_cover()
+	if _cover:
+		_cover.visible = value
+
+
+## Cobija a medida del gatito tumbado (medido en el juego, en coordenadas de la
+## cama): media elipse que va del pecho a los pies de la cama, por encima de su
+## cuerpo (tope 0,84 m), y deja la cabeza fuera sobre la almohada.
+const HUMP_CENTER := Vector3(0.0, 0.62, 0.0)  # sobre el cuerpo (pecho a cola)
+const HUMP_RADII := Vector3(0.3, 0.25, 0.17)  # tope 0,87 m: el gato llega a 0,84
+const SHEET_FROM := -0.02  # la sábana va desde el bultito hasta los pies de la cama
+const SHEET_TO := 0.98
+const SHEET_Y := 0.66
+const SHEET_WIDTH := 1.32
+
+
+func _make_cover() -> MeshInstance3D:
+	var bed := get_node("Bed") as Node3D
+	var root := MeshInstance3D.new()  # contenedor (no se dibuja)
+	root.name = "SleepCover"
+	bed.add_child(root)
+	var mat: Material = null
+	var blanket := bed.find_child("SleepBlanket", true, false) as MeshInstance3D
+	if blanket:
+		mat = blanket.get_active_material(0).duplicate()
+		if mat is StandardMaterial3D:
+			(mat as StandardMaterial3D).uv1_scale = Vector3(2.5, 2.5, 1)  # huellas de tamaño normal
+	var hump := SphereMesh.new()
+	hump.radius = 1.0
+	hump.height = 1.0
+	hump.is_hemisphere = true
+	var h := MeshInstance3D.new()
+	h.mesh = hump
+	h.scale = HUMP_RADII
+	h.position = HUMP_CENTER
+	h.material_override = mat
+	root.add_child(h)
+	var sheet := BoxMesh.new()
+	sheet.size = Vector3(SHEET_WIDTH, 0.05, SHEET_TO - SHEET_FROM)
+	var s := MeshInstance3D.new()
+	s.mesh = sheet
+	s.position = Vector3(0, SHEET_Y, (SHEET_FROM + SHEET_TO) / 2)
+	s.material_override = mat
+	root.add_child(s)
+	return root
 
 
 ## Enciende/apaga la luz del cuarto y la lámpara de la mesita.
