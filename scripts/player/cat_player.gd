@@ -48,6 +48,14 @@ const MOVING_THRESHOLD := 0.1  # m/s: por debajo se considera quieto
 var size := BABY_SIZE:
 	set = set_size
 var first_person := false
+## Necesidades de la mascota (las pone la escena principal).
+var stats: PetStats
+
+
+## Cuidar a la mascota: sube una necesidad si hay estadísticas.
+func care(stat: String, amount: float, reward := 5) -> void:
+	if stats:
+		stats.care(stat, amount, reward)
 var pet: Pet
 ## Mueble que se está usando (o null). Debe tener on_station_click() y on_station_exit().
 var station: Node = null
@@ -229,6 +237,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				set_first_person(false)
 			MOUSE_BUTTON_LEFT:
 				pet.pet_reaction()
+				care("happiness", 6.0, 2)
 	elif station != null and event.is_action_pressed("station_action"):
 		if station.has_method("on_station_action"):
 			station.on_station_action()

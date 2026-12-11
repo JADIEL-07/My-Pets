@@ -50,6 +50,8 @@ func interact(player: CatPlayer) -> bool:
 	# se acuesta mirando a los pies de la cama (+Z de la sala)
 	player.begin_station(self, spot, spot + global_basis.z, false)
 	player.pet.set_sleeping(true)
+	if player.stats:
+		player.stats.sleeping = true  # dormir recupera la barra de sueño
 	pet_in_bed(true)
 	return true
 
@@ -82,6 +84,8 @@ func exit_point() -> Vector3:
 
 func on_station_exit() -> void:
 	_sleeper.pet.set_sleeping(false)
+	if _sleeper.stats:
+		_sleeper.stats.sleeping = false
 	pet_in_bed(false)
 	_sleeper = null
 

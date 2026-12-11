@@ -85,6 +85,7 @@ func use(player: CatPlayer) -> void:
 func on_station_click() -> void:
 	if not _brushing:
 		_player.pet.pet_reaction()
+		_player.care("happiness", 6.0, 2)
 
 
 ## Tecla C: coger / soltar el cepillo de dientes.
@@ -141,6 +142,7 @@ func _finish_brushing() -> void:
 	_stop_brushing()
 	_done_msg = 2.5
 	_player.pet.happy()
+	_player.care("hygiene", 15.0, 10)
 
 
 func _stop_brushing() -> void:

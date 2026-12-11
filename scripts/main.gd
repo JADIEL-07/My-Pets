@@ -14,6 +14,7 @@ const ROOMS_AROUND := [
 const CONTROLS_TEXT := "WASD moverse · Shift correr · Espacio saltar · Ratón mirar · V cámara · Clic acariciar · Esc soltar ratón"
 
 var rooms: Array[Room] = []
+var stats: PetStats
 var current := -1
 
 @onready var player: CatPlayer = $Player
@@ -39,7 +40,23 @@ func _ready() -> void:
 	_build_house_roof(patio.room_width / 2.0, rooms[1].room_depth, rooms[1].room_width, rooms[1].room_height)
 	_build_surroundings()
 	controls_label.text = CONTROLS_TEXT
+	controls_label.visible = false
 	player.interact_pressed.connect(_on_interact)
+	# necesidades de la mascota y la interfaz
+	stats = PetStats.new()
+	stats.name = "PetStats"
+	add_child(stats)
+	player.stats = stats
+	var hud := Hud.new()
+	hud.name = "Hud"
+	add_child(hud)
+	hud.setup(stats)
+	hud.action_pressed.connect(_on_interact)
+	hud.feed_pressed.connect(func():
+		stats.care("hunger", 25.0)
+		player.pet.happy())
+	hud.camera_pressed.connect(func(): player.set_first_person(not player.first_person))
+	title_label.position.y = 96  # nombre de la sala debajo de las barras
 
 
 ## Una sola casa en U alrededor del patio: rellena las esquinas entre
@@ -207,7 +224,6 @@ func _update_action_hint() -> void:
 			action_label.text = "Clic: acariciar · F: abrir el grifo · E: salir"
 		controls_label.visible = false
 		return
-	controls_label.visible = true
 	var door := _door_near()
 	if door:
 		action_label.text = "E: " + ("Cerrar puerta" if door.door_is_open() else "Abrir puerta")
@@ -238,5 +254,8 @@ func _on_interact() -> void:
 		room.toggle_lights()
 	else:
 		player.pet.happy()
+		match room.room_name:
+			"Cocina": stats.care("hunger", 25.0)
+			"Patio": stats.care("happiness", 15.0)
 	_update_action_hint()
 	# TODO: conectar con las estadísticas de la mascota (hambre, higiene, energía, diversión).

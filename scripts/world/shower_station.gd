@@ -127,6 +127,7 @@ func station_hint() -> String:
 
 func on_station_click() -> void:
 	_player.pet.pet_reaction()
+	_player.care("happiness", 6.0, 2)
 
 
 ## F: abre o cierra la regadera.
@@ -168,6 +169,7 @@ func _process(delta: float) -> void:
 	if _foam.get_child_count() <= 1:
 		_clean_msg = 2.5
 		_player.pet.happy()
+		_player.care("hygiene", 60.0, 15)
 
 
 ## Pompas de espuma sobre un elipsoide del gato (coordenadas del modelo).
