@@ -69,11 +69,11 @@ func _build_shell() -> void:
 	add_child(room_light)
 
 
-## Puerta de la habitación (modelo de Hunyuan, blender/props/door_ai.blend):
+## Puerta de la habitación (hecha a mano según el dibujo, blender/props/door.blend,
+## a tamaño real: hueco de 1,6 x 2,6 m):
 ## el marco crema en el hueco de la pared delantera y la hoja abierta hacia
 ## dentro, girada sobre su bisagra, para que el gato pueda pasar.
 const DOOR_MODEL := preload("res://assets/models/props/door.glb")
-const DOOR_LEAF_HEIGHT := 2.32  # alto de la hoja en el modelo
 const DOOR_OPEN_DEG := 100.0
 const DOOR_USE_DISTANCE := 1.4
 var _door_leaf: Node3D
@@ -84,8 +84,8 @@ var _door_open := true
 func _build_door(center: Vector3) -> void:
 	var door: Node3D = DOOR_MODEL.instantiate()
 	door.name = "Door"
-	door.scale = Vector3.ONE * (DOOR_HEIGHT / DOOR_LEAF_HEIGHT)
-	door.position = center + Vector3(0, 0, WALL / 2 + 0.14)  # marco sobre la cara de fuera
+	door.position = center  # el marco abraza la pared por los dos lados
+	door.scale.z = 1.8  # marco de 0,6 m de fondo: sobresale 0,2 m de cada cara
 	add_child(door)
 	_door_leaf = door.find_child("Hoja", true, false) as Node3D
 	if _door_leaf == null:
@@ -95,9 +95,9 @@ func _build_door(center: Vector3) -> void:
 	var body := StaticBody3D.new()
 	var col := CollisionShape3D.new()
 	var shape := BoxShape3D.new()
-	shape.size = Vector3(1.36, 2.3, 0.12)
+	shape.size = Vector3(1.56, 2.58, 0.1)
 	col.shape = shape
-	col.position = Vector3(0.68, 1.15, 0)  # la bisagra es el origen de la hoja
+	col.position = Vector3(0.8, 1.29, 0)  # la bisagra es el origen de la hoja
 	body.add_child(col)
 	_door_leaf.add_child(body)
 	_door_center = door.position
