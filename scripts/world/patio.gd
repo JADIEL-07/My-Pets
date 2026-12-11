@@ -4,7 +4,9 @@ extends Room
 ## baño a la derecha; delante hay una valla de madera.
 
 const FENCE_HEIGHT := 1.0
-const STONE_TEXTURE := preload("res://assets/textures/stone_path.png")
+const STONE_PATH := preload("res://assets/models/props/stone_path.glb")
+const PATH_TILE := 1.6  # lado de cada losa del camino
+const PATH_RELIEF := 0.05  # alto total del relieve de las piedras
 const FENCE := preload("res://assets/models/props/fence.glb")
 const GRASS := Color(0.56, 0.84, 0.24)  # el mismo verde que las losas de césped
 const PATH := Color(0.78, 0.72, 0.6)
@@ -41,20 +43,7 @@ func _build_shell() -> void:
 
 func _build_props() -> void:
 	# Caminitos de piedra desde el centro hasta cada puerta
-	add_box("PathBack", Vector3(1.6, 0.02, 6.2), Vector3(0, 0.01, -3.8), PATH)
-	add_box("PathLeft", Vector3(6.2, 0.02, 1.6), Vector3(-3.8, 0.01, 0), PATH)
-	add_box("PathRight", Vector3(6.2, 0.02, 1.6), Vector3(3.8, 0.01, 0), PATH)
-	add_cylinder("Plaza", 1.8, 0.02, Vector3(0, 0.012, 0), PATH)
-	# piedras del dibujo (assets/textures/stone_path.png, sacada del camino de
-	# Hunyuan en blender/props/ai/stone_path_textured.glb), sin juntas
-	var stone := StandardMaterial3D.new()
-	stone.albedo_texture = STONE_TEXTURE
-	stone.uv1_triplanar = true
-	stone.uv1_world_triplanar = true
-	stone.uv1_scale = Vector3.ONE / 2.2  # piedras de ~40 cm
-	stone.roughness = 0.85
-	for n in ["PathBack", "PathLeft", "PathRight", "Plaza"]:
-		(get_node(n) as MeshInstance3D).material_override = stone
+	_build_stone_paths()
 	# suelo de césped liso (sin las flores pintadas: se veía desordenado)
 	_scatter_nature()
 	_build_tree()
@@ -95,6 +84,39 @@ func _build_tree() -> void:
 		col.position = axis + Vector3(0, part[2], 0)
 		body.add_child(col)
 	tree.add_child(body)
+
+
+## Caminos de piedra en relieve (modelo de Hunyuan, assets/models/props/
+## stone_path.glb): losas de 1,6 x 1,6 m con las piedras sobresaliendo unos
+## 4 cm, desde el centro hasta cada puerta. Solo se ven; se pisa el suelo.
+func _build_stone_paths() -> void:
+	var spots: Array[Vector3] = [Vector3.ZERO]
+	for k in range(1, 5):
+		var d := PATH_TILE * k
+		spots.append_array([Vector3(0, 0, -d), Vector3(-d, 0, 0), Vector3(d, 0, 0)])
+	for i in spots.size():
+		var tile: Node3D = STONE_PATH.instantiate()
+		add_child(tile)
+		var box := AABB()
+		var first := true
+		for node in tile.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			var b := tile.global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+			box = b if first else box.merge(b)
+			first = false
+		for node in tile.find_children("*", "MeshInstance3D", true, false):
+			var mi := node as MeshInstance3D
+			for k in mi.mesh.get_surface_count():
+				var m := mi.mesh.surface_get_material(k) as StandardMaterial3D
+				if m:
+					m = m.duplicate()
+					m.metallic = 0.0  # Hunyuan lo exporta metálico: salía azulado
+					m.roughness = 0.85
+					mi.set_surface_override_material(k, m)
+		var s := Vector3(PATH_TILE * 1.04 / box.size.x, PATH_RELIEF / box.size.y, PATH_TILE * 1.04 / box.size.z)
+		tile.scale = s
+		tile.rotation.y = PI * (i % 2)  # alternar para que no se repita igual
+		tile.position = spots[i] + Vector3(0, -box.position.y * s.y - 0.012, 0)
 
 
 ## Piedras y matas de pasto (blender/props/stones.blend y grass_tuft.blend)
