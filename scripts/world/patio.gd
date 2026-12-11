@@ -16,7 +16,9 @@ const GRASS_TEXTURE := preload("res://assets/textures/grass_patio.png")
 const SWING := preload("res://assets/models/props/swing.glb")
 const STONES := preload("res://assets/models/props/stones.glb")
 const GRASS_TUFT := preload("res://assets/models/props/grass_tuft.glb")
-const TREE_SCALE := 1.4  # árbol grande: 6,7 m de alto
+const TREE_SCALE := 0.75  # árbol de maceta: 3,6 m de alto
+const PLANTER := preload("res://assets/models/props/planter.glb")
+const PLANTER_POS := Vector3(4.3, 0, -4.3)
 const GRASS_REPEAT := 2.5  # metros que ocupa una copia de la textura
 const TILE_SIZE := 2.0
 
@@ -48,6 +50,7 @@ func _build_props() -> void:
 	_build_stone_paths()
 	# El columpio es el único centro de atención del patio (blender/props/swing.blend)
 	_build_swing()
+	_build_tree()
 
 
 ## Columpio de dos asientos en el centro, sobre la plazoleta, mirando a la valla.
@@ -76,6 +79,22 @@ func _build_tree() -> void:
 	var tree: Node3D = TREE.instantiate()
 	tree.name = "Tree"
 	tree.scale = Vector3.ONE * TREE_SCALE
+	# en una maceta redonda de rocas (blender/props/planter.blend), al fondo a la
+	# derecha del columpio, fuera de los caminos
+	var planter: Node3D = PLANTER.instantiate()
+	planter.name = "Planter"
+	planter.position = PLANTER_POS
+	add_child(planter)
+	var pbody := StaticBody3D.new()
+	var pcol := CollisionShape3D.new()
+	var pcyl := CylinderShape3D.new()
+	pcyl.radius = 1.25
+	pcyl.height = 0.6
+	pcol.shape = pcyl
+	pcol.position.y = 0.3
+	pbody.add_child(pcol)
+	planter.add_child(pbody)
+	tree.position = PLANTER_POS + Vector3(0, 0.5, 0)  # sobre la tierra de la maceta
 	for node in tree.find_children("*", "MeshInstance3D", true, false):
 		var mi := node as MeshInstance3D
 		for s in mi.mesh.get_surface_count():
