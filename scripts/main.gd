@@ -33,11 +33,103 @@ func _ready() -> void:
 		var patio_half := patio.room_depth / 2.0 if side.z != 0 else patio.room_width / 2.0
 		room.position = side * (patio_half + room.room_depth / 2.0)
 		room.rotation.y = entry[2]
+		room.own_roof = false  # la casa pone un tejado común (_build_house_roof)
 		$Rooms.add_child(room)
 		rooms.append(room)
+	_build_house_roof(patio.room_width / 2.0, rooms[1].room_depth, rooms[1].room_width, rooms[1].room_height)
 	_build_surroundings()
 	controls_label.text = CONTROLS_TEXT
 	player.interact_pressed.connect(_on_interact)
+
+
+## Una sola casa en U alrededor del patio: rellena las esquinas entre
+## habitaciones con dos bloques cerrados y pone un tejado a dos aguas común:
+## el ala del fondo (dormitorio y esquinas) de punta a punta, y las alas de
+## los lados (cocina y baño) que se unen a ella.
+const ROOF_RISE := 2.4
+const ROOF_OVERHANG := 0.5
+const ROOF_THICK := 0.2
+const ROOF_COLOR := Color(0.78, 0.33, 0.22)
+const HOUSE_WALL := Color(0.96, 0.92, 0.84)
+
+
+func _build_house_roof(patio_half: float, wing_depth: float, wing_len: float, wall_h: float) -> void:
+	var house := Node3D.new()
+	house.name = "HouseRoof"
+	add_child(house)
+	var outer := patio_half + wing_depth  # borde exterior de la casa
+	var mid := patio_half + wing_depth / 2  # eje de cada ala
+	var base := wall_h + 0.2
+	# esquinas del fondo: bloques cerrados que unen dormitorio con cocina y baño
+	for sx in [-1.0, 1.0]:
+		_solid(house, Vector3(wing_depth, wall_h + 0.2, wing_depth), Vector3(sx * mid, (wall_h + 0.2) / 2, -mid), HOUSE_WALL)
+	# ala del fondo: de un extremo de la casa al otro (cumbrera a lo largo de X)
+	_gable_roof(house, Vector3(0, base, -mid), outer * 2, wing_depth, true, [true, true])
+	# alas de los lados: cumbrera a lo largo de Z, desde la cumbrera del fondo hasta el frente
+	var side_end := wing_len / 2  # frente de las alas (z)
+	var side_len := side_end + mid
+	for sx in [-1.0, 1.0]:
+		_gable_roof(house, Vector3(sx * mid, base, (side_end - mid) / 2), side_len, wing_depth, false, [false, true])
+
+
+## Tejado a dos aguas de 'length' a lo largo de su cumbrera y 'depth' de ancho.
+## 'gables' dice en qué extremos (inicio, fin) se cierra con un hastial.
+func _gable_roof(parent: Node3D, center: Vector3, length: float, depth: float, along_x: bool, gables: Array) -> void:
+	var roof := Node3D.new()
+	roof.position = center
+	if not along_x:
+		roof.rotation.y = PI / 2
+	parent.add_child(roof)
+	var half_d := depth / 2 + ROOF_OVERHANG
+	var slope := atan2(ROOF_RISE, depth / 2)
+	var slab_len := half_d / cos(slope)
+	var w := length + ROOF_OVERHANG * 2
+	for s in [-1.0, 1.0]:
+		var c := Vector3(0, (ROOF_RISE - ROOF_OVERHANG * tan(slope)) / 2, s * half_d / 2.0)
+		var slab := _solid(roof, Vector3(w, ROOF_THICK, slab_len), c, ROOF_COLOR)
+		slab.rotation.x = s * slope
+		var rows := int(slab_len / 0.45)
+		for i in rows:
+			var t := (i + 0.5) / rows
+			var row := _solid(roof, Vector3(w, 0.06, 0.09),
+					c + Vector3(0, ROOF_THICK / 2 + 0.02, (t - 0.5) * slab_len).rotated(Vector3.RIGHT, s * slope),
+					ROOF_COLOR.darkened(0.15), false)
+			row.rotation.x = s * slope
+	_solid(roof, Vector3(w + 0.1, 0.24, 0.34), Vector3(0, ROOF_RISE + 0.05, 0), ROOF_COLOR.darkened(0.3), false)
+	for k in 2:
+		if not gables[k]:
+			continue
+		var x := (-1.0 if k == 0 else 1.0) * length / 2
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for v in [Vector3(x, 0, -depth / 2), Vector3(x, ROOF_RISE, 0), Vector3(x, 0, depth / 2)]:
+			st.add_vertex(v)
+		st.generate_normals()
+		var gable := MeshInstance3D.new()
+		gable.mesh = st.commit()
+		var mat := _flat(HOUSE_WALL)
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		gable.material_override = mat
+		roof.add_child(gable)
+
+
+func _solid(parent: Node3D, size: Vector3, pos: Vector3, color: Color, collide := true) -> MeshInstance3D:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.material_override = _flat(color)
+	parent.add_child(mi)
+	if collide:
+		var body := StaticBody3D.new()
+		var col := CollisionShape3D.new()
+		var shape := BoxShape3D.new()
+		shape.size = size
+		col.shape = shape
+		body.add_child(col)
+		mi.add_child(body)
+	return mi
 
 
 ## Alrededores de la casa: un prado grande (el suelo ya no acaba en el vacío),

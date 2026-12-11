@@ -21,6 +21,8 @@ var room_width := 8.0
 var room_depth := 7.0
 var room_height := 4.0
 var has_ceiling := true
+## Si la sala pone su propio tejado (la casa lo desactiva para poner uno común).
+var own_roof := true
 ## Paredes con puerta: "front", "back", "left", "right" -> desplazamiento del
 ## centro de la puerta a lo largo de la pared (0 = centrada).
 var doors := {"front": 0.0}
@@ -57,7 +59,8 @@ func _build_shell() -> void:
 	_wall("right", Vector3(w / 2 - WALL / 2, 0, 0), d, true, side_color)
 
 	if has_ceiling:
-		_build_roof()
+		if own_roof:
+			_build_roof()
 		if doors.has("front"):
 			_build_door(Vector3(doors["front"], 0, d / 2 - WALL / 2))
 
