@@ -58,6 +58,8 @@ func _build_shell() -> void:
 
 	if has_ceiling:
 		_build_roof()
+		if doors.has("front"):
+			_build_door(Vector3(doors["front"], 0, d / 2 - WALL / 2))
 
 	room_light = OmniLight3D.new()
 	room_light.name = "RoomLight"
@@ -65,6 +67,25 @@ func _build_shell() -> void:
 	room_light.omni_range = maxf(w, d) * 1.2
 	room_light.light_energy = 1.3
 	add_child(room_light)
+
+
+## Puerta de la habitación (modelo de Hunyuan, blender/props/door_ai.blend):
+## el marco crema en el hueco de la pared delantera y la hoja abierta hacia
+## dentro, girada sobre su bisagra, para que el gato pueda pasar.
+const DOOR_MODEL := preload("res://assets/models/props/door.glb")
+const DOOR_LEAF_HEIGHT := 2.32  # alto de la hoja en el modelo
+const DOOR_OPEN_DEG := 100.0
+
+
+func _build_door(center: Vector3) -> void:
+	var door: Node3D = DOOR_MODEL.instantiate()
+	door.name = "Door"
+	door.scale = Vector3.ONE * (DOOR_HEIGHT / DOOR_LEAF_HEIGHT)
+	door.position = center + Vector3(0, 0, WALL / 2 + 0.14)  # marco sobre la cara de fuera
+	add_child(door)
+	var leaf := door.find_child("Hoja", true, false) as Node3D
+	if leaf:
+		leaf.rotation.y = deg_to_rad(DOOR_OPEN_DEG)  # abierta hacia dentro de la sala
 
 
 ## Tejado a dos aguas (triangular) sobre el techo: dos faldones de tejas que
