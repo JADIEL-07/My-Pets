@@ -23,6 +23,24 @@ func action_name() -> String:
 	return "Comer"
 
 
+var chairs: Array[ChairStation] = []
+
+
+func action_name_for(player: CatPlayer) -> String:
+	for c in chairs:
+		if c.can_use(player):
+			return "Sentarse"
+	return action_name()
+
+
+func interact(player: CatPlayer) -> bool:
+	for c in chairs:
+		if c.can_use(player):
+			c.use(player)
+			return true
+	return false
+
+
 func _build_props() -> void:
 	# Medidas reales: ancho (x), alto (y), fondo (z). Los de pared van con la
 	# parte de atrás contra la pared del fondo.
@@ -35,7 +53,13 @@ func _build_props() -> void:
 	_place(TABLE, "Table", Vector3(1.6, 0, 0.0), Vector3(1.2, 0.75, 0.8), false)
 	for c in [[Vector3(1.6, 0, -0.75), 0.0], [Vector3(1.6, 0, 0.75), PI]]:
 		_place(CHAIR, "Chair", c[0], Vector3(0.48, 0.9, 0.46), false)
-		get_child(get_child_count() - 2).rotation.y = c[1]  # el modelo (antes de su colisión)
+		get_child(get_child_count() - 2).rotation.y = c[1]  # respaldo detrás del gato
+		# punto para sentarse: el gato mira hacia la mesa
+		var st := ChairStation.new()
+		st.position = c[0]
+		st.rotation.y = c[1]
+		add_child(st)
+		chairs.append(st)
 	# Plato del gato en el suelo, delante de la cocina
 	add_cylinder("CatBowl", 0.13, 0.06, Vector3(0.6, 0.03, back(1.1)), Color(0.95, 0.45, 0.5))
 	add_cylinder("CatFood", 0.1, 0.02, Vector3(0.6, 0.065, back(1.1)), Color(0.6, 0.4, 0.25))
@@ -70,9 +94,9 @@ func _place(scene: PackedScene, node_name: String, pos: Vector3, size: Vector3, 
 	if on_wall:
 		shape.size = size
 		col.position = Vector3(pos.x, size.y / 2, pos.z + size.z / 2)
-	elif node_name == "Chair":  # la silla entera es un bloque (el gatito no cabe debajo)
-		shape.size = size
-		col.position = Vector3(pos.x, size.y / 2, pos.z)
+	elif node_name == "Chair":  # hasta el asiento (el gato se sienta encima)
+		shape.size = Vector3(size.x, 0.44, size.z)
+		col.position = Vector3(pos.x, 0.22, pos.z)
 	else:
 		shape.size = Vector3(size.x * 0.62, 0.08, size.z * 0.5)
 		col.position = Vector3(pos.x, 0.74, pos.z)

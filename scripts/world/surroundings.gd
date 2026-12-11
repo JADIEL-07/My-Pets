@@ -299,8 +299,8 @@ func _build_pond() -> void:
 
 func _build_forest() -> void:
 	var src := TREE.instantiate()
-	var tree_mi := src.find_child("*", true, false) as MeshInstance3D
-	if tree_mi == null:
+	var tree_mi: MeshInstance3D = null
+	if true:
 		for c in src.find_children("*", "MeshInstance3D", true, false):
 			tree_mi = c
 	var xf: Array[Transform3D] = []
