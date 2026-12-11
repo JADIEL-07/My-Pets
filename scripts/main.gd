@@ -89,7 +89,7 @@ func _build_house_roof(patio_half: float, wing_depth: float, wing_len: float, wa
 	var side_end := wing_len / 2  # frente de las alas (z)
 	var side_len := side_end + mid
 	for sx in [-1.0, 1.0]:
-		_gable_roof(house, Vector3(sx * mid, base, (side_end - mid) / 2), side_len, wing_depth, false, [false, true])
+		_gable_roof(house, Vector3(sx * mid, base, (side_end - mid) / 2), side_len, wing_depth, false, [true, false])  # hastial en el frente (girada, -X local = +Z)
 
 
 ## Tejado a dos aguas de 'length' a lo largo de su cumbrera y 'depth' de ancho.

@@ -24,6 +24,7 @@ func _init() -> void:
 	room_name = "Patio"
 	room_width = 14.0
 	room_depth = 14.0
+	room_height = 2.8  # muro de jardín: por debajo de los aleros del tejado
 	has_ceiling = false
 	floor_color = GRASS
 	wall_color = Color(0.96, 0.92, 0.84)  # fachada de la casa
