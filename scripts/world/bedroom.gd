@@ -164,46 +164,88 @@ func pet_in_bed(value: bool) -> void:
 		_cover.visible = value
 
 
-## Cobija a medida del gatito tumbado (medido en el juego, en coordenadas de la
-## cama): media elipse que va del pecho a los pies de la cama, por encima de su
-## cuerpo (tope 0,84 m), y deja la cabeza fuera sobre la almohada.
-const HUMP_CENTER := Vector3(0.0, 0.62, 0.0)  # sobre el cuerpo (pecho a cola)
-const HUMP_RADII := Vector3(0.3, 0.25, 0.17)  # tope 0,87 m: el gato llega a 0,84
-const SHEET_FROM := -0.02  # la sábana va desde el bultito hasta los pies de la cama
-const SHEET_TO := 0.98
-const SHEET_Y := 0.66
-const SHEET_WIDTH := 1.32
+## Manta a medida del gatito tumbado (coordenadas de la cama, medidas en el
+## juego): una sola tela que cubre el colchón desde el cuello hasta los pies,
+## se eleva suave sobre el cuerpo (el gato llega a 0,84 m), cae por los lados y
+## los pies del colchón, y lleva un doblez a la altura del cuello.
+const MATTRESS_HALF_W := 0.66
+const COVER_FROM := -0.04  # borde del cuello (la cabeza queda fuera)
+const COVER_TO := 0.98  # pies del colchón
+const COVER_Y := 0.665  # tela apoyada en el colchón
+const DROP := 0.24  # cuánto cae por los lados y los pies
+const BODY := Vector3(0.0, 0.2, 0.05)  # bulto del cuerpo: x, alto extra, z
+const BODY_SIZE := Vector2(0.26, 0.16)  # ancho y largo del bulto
+
+
+func _cover_height(x: float, z: float) -> float:
+	var bump := BODY.y * exp(-pow(x / BODY_SIZE.x, 2) - pow((z - BODY.z) / BODY_SIZE.y, 2))
+	return COVER_Y + bump
 
 
 func _make_cover() -> MeshInstance3D:
 	var bed := get_node("Bed") as Node3D
-	var root := MeshInstance3D.new()  # contenedor (no se dibuja)
-	root.name = "SleepCover"
-	bed.add_child(root)
-	var mat: Material = null
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var nx := 48
+	var nz := 48
+	var w := MATTRESS_HALF_W + DROP  # la tela se extiende y luego cae
+	var pts := []
+	for j in nz + 1:
+		var row := []
+		var tz := float(j) / nz
+		var z := lerpf(COVER_FROM, COVER_TO + DROP, tz)
+		for i in nx + 1:
+			var x := lerpf(-w, w, float(i) / nx)
+			var p := Vector3(x, _cover_height(clampf(x, -MATTRESS_HALF_W, MATTRESS_HALF_W), minf(z, COVER_TO)), z)
+			# por fuera del colchón la tela cuelga hacia abajo, redondeando el borde
+			var over_x := maxf(0.0, absf(x) - MATTRESS_HALF_W)
+			var over_z := maxf(0.0, z - COVER_TO)
+			var over := sqrt(over_x * over_x + over_z * over_z)
+			if over > 0.0:
+				var k := over / DROP
+				p.y = COVER_Y - DROP * sin(k * PI / 2) - 0.01
+				var out := Vector3(signf(x) * over_x, 0, over_z).normalized() if over > 0.001 else Vector3.ZERO
+				p -= out * over * (1.0 - cos(k * PI / 2)) * 0.9  # la caída se pega al colchón
+			row.append(p)
+		pts.append(row)
+	for j in nz:
+		for i in nx:
+			var quad := [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]]
+			var uvs := [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]
+			for k in [0, 1, 2, 0, 2, 3]:
+				st.set_uv((uvs[k] as Vector2) / Vector2(nx, nz) * 2.0)
+				st.add_vertex(quad[k])
+	st.generate_normals()
+	var mesh := st.commit()
+	var mi := MeshInstance3D.new()
+	mi.name = "SleepCover"
+	mi.mesh = mesh
+	var mat: StandardMaterial3D
 	var blanket := bed.find_child("SleepBlanket", true, false) as MeshInstance3D
-	if blanket:
+	if blanket and blanket.get_active_material(0) is StandardMaterial3D:
 		mat = blanket.get_active_material(0).duplicate()
-		if mat is StandardMaterial3D:
-			(mat as StandardMaterial3D).uv1_scale = Vector3(2.5, 2.5, 1)  # huellas de tamaño normal
-	var hump := SphereMesh.new()
-	hump.radius = 1.0
-	hump.height = 1.0
-	hump.is_hemisphere = true
-	var h := MeshInstance3D.new()
-	h.mesh = hump
-	h.scale = HUMP_RADII
-	h.position = HUMP_CENTER
-	h.material_override = mat
-	root.add_child(h)
-	var sheet := BoxMesh.new()
-	sheet.size = Vector3(SHEET_WIDTH, 0.05, SHEET_TO - SHEET_FROM)
-	var s := MeshInstance3D.new()
-	s.mesh = sheet
-	s.position = Vector3(0, SHEET_Y, (SHEET_FROM + SHEET_TO) / 2)
-	s.material_override = mat
-	root.add_child(s)
-	return root
+		mat.uv1_scale = Vector3.ONE
+	else:
+		mat = StandardMaterial3D.new()
+		mat.albedo_color = Color(0.15, 0.4, 0.95)
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED  # la tela se ve por los dos lados
+	mi.material_override = mat
+	bed.add_child(mi)
+	# doblez en el cuello: rollito de tela blanca (la sábana vuelta)
+	var fold := CylinderMesh.new()
+	fold.top_radius = 0.035
+	fold.bottom_radius = 0.035
+	fold.height = MATTRESS_HALF_W * 2 + 0.04
+	var f := MeshInstance3D.new()
+	f.mesh = fold
+	f.rotation.z = PI / 2
+	f.position = Vector3(0, _cover_height(0.25, COVER_FROM) + 0.02, COVER_FROM + 0.02)
+	var fmat := StandardMaterial3D.new()
+	fmat.albedo_color = Color(0.97, 0.97, 1.0)
+	fmat.roughness = 0.9
+	f.material_override = fmat
+	mi.add_child(f)
+	return mi
 
 
 ## Enciende/apaga la luz del cuarto y la lámpara de la mesita.
