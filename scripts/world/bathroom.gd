@@ -19,7 +19,7 @@ const WC_DOOR_HEIGHT := 2.4
 func _init() -> void:
 	room_name = "Baño"
 	floor_color = Color(0.9, 0.95, 1.0)
-	wall_color = Color(0.7, 0.85, 0.95)
+	wall_color = Color(0.62, 0.82, 0.97)  # azul cielo
 
 
 var sink: SinkStation

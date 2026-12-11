@@ -88,7 +88,11 @@ func _build_door(center: Vector3) -> void:
 	var door: Node3D = DOOR_MODEL.instantiate()
 	door.name = "Door"
 	door.position = center  # el marco abraza la pared por los dos lados
-	door.scale.z = 1.8  # marco de 0,6 m de fondo: sobresale 0,2 m de cada cara
+	# sin caras en el mismo plano que las paredes (parpadeaban): el marco es un
+	# poco más ancho que el hueco, más hondo que la pared del cuarto y la del
+	# patio juntas, y despegado 2 mm del suelo
+	door.scale = Vector3(1.03, 1.0, 2.3)
+	door.position.y = 0.002
 	add_child(door)
 	_door_leaf = door.find_child("Hoja", true, false) as Node3D
 	if _door_leaf == null:

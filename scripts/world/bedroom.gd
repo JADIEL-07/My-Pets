@@ -19,7 +19,7 @@ var _sleep_blanket: Array[Node3D] = []
 func _init() -> void:
 	room_name = "Dormitorio"
 	floor_color = Color(0.93, 0.93, 0.93)
-	wall_color = Color(0.97, 0.97, 0.97)
+	wall_color = Color(0.86, 0.8, 0.96)  # lila suave
 
 
 func action_name() -> String:

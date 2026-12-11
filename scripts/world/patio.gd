@@ -28,7 +28,7 @@ func _init() -> void:
 	room_height = 2.8  # muro de jardín: por debajo de los aleros del tejado
 	has_ceiling = false
 	floor_color = GRASS
-	wall_color = Color(0.96, 0.92, 0.84)  # fachada de la casa
+	wall_color = Color(0.98, 0.8, 0.6)  # fachada de la casa: melocotón
 	doors = {"back": 0.0, "left": 0.0, "right": 0.0}
 	open_sides = ["front"]
 

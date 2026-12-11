@@ -14,7 +14,7 @@ const STOVE := preload("res://assets/models/props/stove.glb")
 func _init() -> void:
 	room_name = "Cocina"
 	floor_color = Color(0.85, 0.85, 0.8)
-	wall_color = Color(0.75, 0.9, 0.8)
+	wall_color = Color(0.7, 0.9, 0.74)  # verde menta
 
 
 func action_name() -> String:
