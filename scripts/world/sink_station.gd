@@ -8,6 +8,7 @@ extends Node3D
 ## Origen: en el suelo, contra la pared; el frente mira hacia +Z.
 
 const MODEL_PATH := "res://assets/models/props/sink.glb"
+const TOOTHBRUSH := preload("res://assets/models/props/toothbrush.glb")
 const USE_DISTANCE := 1.0  # metros desde delante del taburete para poder usarlo
 const WASH_TIME := 2.5
 ## Taburete: la encimera (0,85 m) queda a media altura del gatito (0,35 m).
@@ -170,9 +171,12 @@ func _make_brush() -> Node3D:
 	var root := Node3D.new()
 	root.name = "Toothbrush"
 	add_child(root)
-	_brush_part(root, Vector3(0.13, 0.012, 0.016), Vector3(0.075, 0, 0), Color(0.2, 0.5, 0.95))
-	_brush_part(root, Vector3(0.025, 0.012, 0.018), Vector3(0.0, 0, 0), Color(0.2, 0.5, 0.95))
-	_brush_part(root, Vector3(0.022, 0.014, 0.014), Vector3(0.0, 0.012, 0), Color(1, 1, 1))
+	# cepillo de Hunyuan (19 cm, de pie): tumbado con las cerdas en el origen,
+	# que es el punto que se acerca a la boca, y el mango hacia la derecha
+	var model: Node3D = TOOTHBRUSH.instantiate()
+	model.rotation.z = -PI / 2
+	model.position = Vector3(-0.17, 0, 0)
+	root.add_child(model)
 	return root
 
 

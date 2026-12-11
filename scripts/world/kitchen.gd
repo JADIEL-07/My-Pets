@@ -9,6 +9,7 @@ const FRIDGE := preload("res://assets/models/props/fridge.glb")
 const CABINET := preload("res://assets/models/props/kitchen_cabinet.glb")
 const COUNTER := preload("res://assets/models/props/kitchen_counter.glb")  # mezón a juego (hecho a mano)
 const STOVE := preload("res://assets/models/props/stove.glb")
+const TABLE := preload("res://assets/models/props/table.glb")
 const CHAIR := preload("res://assets/models/props/chair.glb")
 
 
@@ -31,6 +32,7 @@ func _build_props() -> void:
 	_place(STOVE, "Stove", Vector3(-0.17, 0, back(0.0)), Vector3(0.78, 0.94, 0.72), true)
 	# Sillas (Hunyuan, blender/props/chair_ai.blend): alrededor de donde irá la
 	# mesa, en el centro de la cocina, mirando hacia ella
+	_place(TABLE, "Table", Vector3(1.6, 0, 0.0), Vector3(1.2, 0.75, 0.8), false)
 	for c in [[Vector3(1.6, 0, -0.75), 0.0], [Vector3(1.6, 0, 0.75), PI]]:
 		_place(CHAIR, "Chair", c[0], Vector3(0.48, 0.9, 0.46), false)
 		get_child(get_child_count() - 2).rotation.y = c[1]  # el modelo (antes de su colisión)

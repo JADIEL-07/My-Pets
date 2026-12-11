@@ -8,6 +8,8 @@ extends Node3D
 ## Origen: la esquina de las dos paredes; el interior queda hacia -X y +Z.
 
 const MODEL_PATH := "res://assets/models/props/shower.glb"
+const SOAP := preload("res://assets/models/props/soap.glb")
+const SHAMPOO := preload("res://assets/models/props/shampoo.glb")
 const RADIUS := 1.4
 const TRAY := 0.1
 const DOOR_RANGE := Vector2(0.355, 0.705)  # tramo del arco que cubre la puerta (0..1)
@@ -66,6 +68,12 @@ func _build_collision() -> void:
 	var shelf_col := CollisionShape3D.new()
 	shelf_col.shape = shelf
 	shelf_col.position = Vector3(-0.1, 0.47, 0.66)
+	# jabón y champú de Hunyuan sobre el estante (a 0,363 m)
+	for it in [[SOAP, Vector3(-0.1, 0.363, 0.5), 0.0], [SHAMPOO, Vector3(-0.1, 0.363, 0.8), -PI / 2]]:
+		var obj: Node3D = (it[0] as PackedScene).instantiate()
+		obj.position = it[1]
+		obj.rotation.y = it[2]
+		add_child(obj)
 	fixed.add_child(shelf_col)
 	# la puerta lleva su propia colisión y se mueve con ella
 	var door_body := _body(_door)
