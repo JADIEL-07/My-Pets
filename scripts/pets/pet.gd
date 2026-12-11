@@ -42,6 +42,9 @@ var _home_position: Vector3
 var _home_scale := 1.0
 var _carry_target: Vector3
 var _move_tween: Tween
+var _skeleton: Skeleton3D
+var _jaw := -1
+const MOUTH_OPEN_DEG := 20.0
 
 
 func _ready() -> void:
@@ -52,6 +55,7 @@ func _ready() -> void:
 		if anim.has_animation(anim_name):
 			anim.get_animation(anim_name).loop_mode = Animation.LOOP_LINEAR
 	anim.play("Idle")
+	set_mouth_open(0.0)  # la boca abierta solo aparece al cepillarse
 	_setup_lids()
 	_setup_hitbox()
 	# La cola se rezaga un poco cuando la giras
@@ -245,6 +249,22 @@ func _setup_lids() -> void:
 			mat.albedo_color = Color.WHITE
 			mat.albedo_texture = null
 			mi.set_surface_override_material(0, mat)
+
+
+## Abre la boca del propio modelo: la malla está cortada por la sonrisa y la
+## parte de abajo va en el hueso Jaw, que baja girando. Dentro hay una cavidad
+## oscura y la lengua (blender/pets/cat.blend). 0 = cerrada, 1 = abierta.
+func set_mouth_open(amount: float) -> void:
+	if _skeleton == null:
+		_skeleton = find_child("Skeleton3D", true, false) as Skeleton3D
+		if _skeleton == null:
+			return
+		_jaw = _skeleton.find_bone("Jaw")
+	if _jaw < 0:
+		return
+	var angle := deg_to_rad(MOUTH_OPEN_DEG) * clampf(amount, 0.0, 1.0)
+	_skeleton.set_bone_pose_rotation(_jaw, _skeleton.get_bone_rest(_jaw).basis.get_rotation_quaternion()
+			* Quaternion(Vector3.RIGHT, angle))
 
 
 ## Caja invisible para detectar toques y arrastres sobre la mascota.

@@ -29,6 +29,20 @@ var _water: MeshInstance3D
 var _player: CatPlayer
 var _wash_left := 0.0
 
+# Cepillado de dientes (tecla C): el cepillo se mueve con el ratón delante de
+# la cara del gato; al acercarlo a la boca la abre y al frotar se limpia.
+const BRUSH_REST := Vector3(0.12, -0.07, 0)  # a la derecha y abajo de la boca
+const BRUSH_SPEED := 0.0006  # metros por píxel de ratón
+const BRUSH_DEPTH := 0.05  # delante de la cara, hacia el espejo
+const SCRUB_RATE := 1.6  # cuánto limpia cada metro frotado
+var _brushing := false
+var _brush: Node3D
+var _brush_offset := BRUSH_REST
+var _mouth_open := 0.0
+var _clean := 0.0
+var _done_msg := 0.0
+var _foam: Array[Node3D] = []
+
 
 func _ready() -> void:
 	if ResourceLoader.exists(MODEL_PATH):
@@ -70,7 +84,121 @@ func use(player: CatPlayer) -> void:
 
 ## Clic: acariciarlo. Lo ves reaccionar en el espejo, como si estuviera delante.
 func on_station_click() -> void:
-	_player.pet.pet_reaction()
+	if not _brushing:
+		_player.pet.pet_reaction()
+
+
+## Tecla C: coger / soltar el cepillo de dientes.
+func on_station_key(key: Key) -> void:
+	if key != KEY_C:
+		return
+	_brushing = not _brushing
+	if _brushing:
+		_brush_offset = BRUSH_REST
+		_clean = 0.0
+		_brush = _make_brush()
+	else:
+		_stop_brushing()
+
+
+## Mientras sostiene el cepillo el ratón lo mueve (no la cámara).
+func wants_mouse() -> bool:
+	return _brushing
+
+
+func on_station_mouse(relative: Vector2) -> void:
+	var before := _brush_offset
+	_brush_offset += Vector3(relative.x, -relative.y, 0) * BRUSH_SPEED
+	_brush_offset.x = clampf(_brush_offset.x, -0.14, 0.18)
+	_brush_offset.y = clampf(_brush_offset.y, -0.14, 0.08)
+	# frotar: moverse cerca de la boca abierta limpia los dientes
+	if _mouth_open > 0.6:
+		_clean = minf(1.0, _clean + (_brush_offset - before).length() * SCRUB_RATE)
+		if randf() < 0.35:
+			_add_foam()
+		if _clean >= 1.0:
+			_finish_brushing()
+
+
+func station_hint() -> String:
+	if _done_msg > 0.0:
+		return "¡Dientes limpios! · E: salir"
+	if _brushing:
+		return "Ratón: mover el cepillo a la boca y frotar · Dientes %d%% · C: soltar" % int(_clean * 100)
+	return "C: cepillo de dientes · Clic: acariciar · F: abrir el grifo · E: salir"
+
+
+func _mouth_point() -> Vector3:
+	# la boca del modelo: el hueso del labio inferior (se mueve con la mandíbula)
+	var sk := _player.pet.find_child("Skeleton3D", true, false) as Skeleton3D
+	if sk:
+		var lip := sk.find_bone("Lip.Upper")
+		if lip >= 0:
+			return sk.global_transform * sk.get_bone_global_pose(lip).origin + Vector3(0, -0.006, 0)
+	return _player.global_position + Vector3(0, _player.eye_height() * 0.75, 0)
+
+
+func _finish_brushing() -> void:
+	_stop_brushing()
+	_done_msg = 2.5
+	_player.pet.happy()
+
+
+func _stop_brushing() -> void:
+	_brushing = false
+	if _brush:
+		_brush.queue_free()
+		_brush = null
+	for f in _foam:
+		if is_instance_valid(f):
+			f.queue_free()
+	_foam.clear()
+
+
+## Cepillo: mango azul hacia la derecha y cabezal con cerdas blancas en la
+## punta, que es la que se acerca a la boca. Se ve en el espejo.
+func _make_brush() -> Node3D:
+	var root := Node3D.new()
+	root.name = "Toothbrush"
+	add_child(root)
+	_brush_part(root, Vector3(0.13, 0.012, 0.016), Vector3(0.075, 0, 0), Color(0.2, 0.5, 0.95))
+	_brush_part(root, Vector3(0.025, 0.012, 0.018), Vector3(0.0, 0, 0), Color(0.2, 0.5, 0.95))
+	_brush_part(root, Vector3(0.022, 0.014, 0.014), Vector3(0.0, 0.012, 0), Color(1, 1, 1))
+	return root
+
+
+func _brush_part(parent: Node3D, size: Vector3, pos: Vector3, color: Color) -> void:
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = color
+	mat.roughness = 0.4
+	mesh.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	parent.add_child(mi)
+
+
+## Pompa de espuma junto a la boca; se deshace sola.
+func _add_foam() -> void:
+	var mesh := SphereMesh.new()
+	mesh.radius = randf_range(0.004, 0.009)
+	mesh.height = mesh.radius * 2
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(1, 1, 1, 0.9)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mesh.surface_set_material(0, mat)
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	add_child(mi)
+	mi.global_position = _mouth_point() + Vector3(randf_range(-0.02, 0.02), randf_range(-0.015, 0.005), 0) \
+			+ global_basis.z * 0.012
+	_foam.append(mi)
+	var t := create_tween()
+	t.tween_interval(randf_range(0.6, 1.4))
+	t.tween_property(mi, "scale", Vector3.ONE * 0.01, 0.3)
+	t.tween_callback(mi.queue_free)
 
 
 ## Tecla F: abrir el grifo.
@@ -79,6 +207,9 @@ func on_station_action() -> void:
 
 
 func on_station_exit() -> void:
+	_stop_brushing()
+	_player.pet.set_mouth_open(0.0)
+	_mouth_open = 0.0
 	mirror.active = false
 	_wash_left = 0.0
 	_water.visible = false
@@ -86,6 +217,22 @@ func on_station_exit() -> void:
 
 
 func _process(delta: float) -> void:
+	_done_msg = maxf(0.0, _done_msg - delta)
+	if _player and _brush:
+		# el cepillo flota delante de la cara (entre el gato y el espejo)
+		var mouth := _mouth_point()
+		var toward_mirror := -global_basis.z
+		_brush.global_position = mouth + global_basis.x * _brush_offset.x + Vector3.UP * _brush_offset.y \
+				+ toward_mirror * BRUSH_DEPTH
+		_brush.global_rotation = global_rotation
+		# abre la boca al acercar el cepillo
+		var dist := Vector2(_brush_offset.x, _brush_offset.y).length()
+		var target := clampf(1.0 - (dist - 0.02) / 0.05, 0.0, 1.0)
+		_mouth_open = move_toward(_mouth_open, target, delta * 4.0)
+	else:
+		_mouth_open = move_toward(_mouth_open, 0.0, delta * 4.0)
+	if _player:
+		_player.pet.set_mouth_open(_mouth_open)
 	_water.visible = _wash_left > 0.0
 	if _wash_left > 0.0:
 		_wash_left -= delta
