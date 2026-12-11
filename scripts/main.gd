@@ -18,6 +18,7 @@ var stats: PetStats
 var settings: SettingsPanel
 var item_bar: ItemBar
 var hint_bar: HintBar
+var day_night: DayNight
 
 
 func open_settings() -> void:
@@ -213,6 +214,10 @@ func _build_surroundings() -> void:
 	var world := Surroundings.new()
 	world.name = "Surroundings"
 	add_child(world)
+	day_night = DayNight.new()
+	day_night.name = "DayNight"
+	add_child(day_night)
+	day_night.setup($KeyLight, $WorldEnvironment.environment)
 
 
 func _flat(color: Color) -> StandardMaterial3D:
@@ -243,8 +248,8 @@ func _enter_room(index: int) -> void:
 func _update_action_hint() -> void:
 	_compute_action_hint()
 	action_label.visible = false
-	if hint_bar:
-		hint_bar.show_text(action_label.text, 130.0 if item_bar and item_bar.visible else 0.0)
+	if hint_bar:  # ayudas de texto quitadas: se queda solo la barra de objetos
+		hint_bar.visible = false
 
 
 func _compute_action_hint() -> void:

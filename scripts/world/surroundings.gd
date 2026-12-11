@@ -32,6 +32,11 @@ func _ready() -> void:
 	_build_flowers()
 	_build_mountains()
 	_build_clouds()
+	_build_boulders()
+	_build_bridge_and_lilies()
+	_build_lamps()
+	_build_fireflies()
+	_build_birds()
 
 
 func _process(delta: float) -> void:
@@ -39,6 +44,164 @@ func _process(delta: float) -> void:
 		c.position.x += delta * c.get_meta("speed")
 		if c.position.x > 260:
 			c.position.x = -260
+	_t += delta
+	for b in _birds:  # pájaros dando vueltas y aleteando
+		var a: float = _t * b.get_meta("speed") + b.get_meta("phase")
+		var r: float = b.get_meta("radius")
+		var c: Vector3 = b.get_meta("center")
+		b.position = c + Vector3(cos(a) * r, sin(a * 2.0) * 1.5, sin(a) * r)
+		b.rotation.y = -a
+		var flap := sin(_t * 12.0 + b.get_meta("phase")) * 0.6
+		b.get_child(0).rotation.z = flap
+		b.get_child(1).rotation.z = -flap
+	if _fireflies:  # las luciérnagas suben y bajan
+		_fireflies.position.y = sin(_t * 0.8) * 0.3
+
+
+# --- detalles ----------------------------------------------------------------
+var _t := 0.0
+var _birds: Array[Node3D] = []
+var _fireflies: Node3D
+
+
+## Rocas grandes repartidas por el prado y junto al bosque.
+func _build_boulders() -> void:
+	var xf: Array[Transform3D] = []
+	for i in 45:
+		var p := Vector2(_rng.randf_range(-170, 170), _rng.randf_range(-170, 170))
+		if _too_close(p, 32.0) or _on_path(p):
+			continue
+		var s := _rng.randf_range(0.8, 2.6)
+		var basis := Basis.from_euler(Vector3(_rng.randf_range(-0.3, 0.3), _rng.randf() * TAU, _rng.randf_range(-0.3, 0.3)))
+		xf.append(Transform3D(basis.scaled(Vector3(s * 1.4, s * 0.8, s)), Vector3(p.x, height(p.x, p.y) + s * 0.25, p.y)))
+	var rock := _sphere(1.0, 7, 4)  # pocas caras: se ven facetadas
+	var m := _mat(Color(0.58, 0.58, 0.62))
+	_multimesh("Boulders", rock, m, xf)
+
+
+## Puentecito de madera sobre el estanque y nenúfares con flor.
+func _build_bridge_and_lilies() -> void:
+	var wood := _mat(Color(0.62, 0.42, 0.25))
+	var bridge := Node3D.new()
+	bridge.name = "Bridge"
+	bridge.position = POND + Vector3(0, 0.25, 0)
+	add_child(bridge)
+	for i in 12:  # tablones formando un arco
+		var t := (i + 0.5) / 12.0
+		var plank := MeshInstance3D.new()
+		var b := BoxMesh.new()
+		b.size = Vector3(2.4, 0.12, 1.9)
+		plank.mesh = b
+		plank.position = Vector3(0, sin(t * PI) * 1.2, (t - 0.5) * 22.0)
+		plank.rotation.x = -cos(t * PI) * 0.18
+		plank.material_override = wood
+		bridge.add_child(plank)
+	for side in [-1.0, 1.0]:  # barandillas
+		for i in 7:
+			var t := i / 6.0
+			var post := MeshInstance3D.new()
+			var c := CylinderMesh.new()
+			c.top_radius = 0.08
+			c.bottom_radius = 0.08
+			c.height = 1.0
+			post.mesh = c
+			post.position = Vector3(side * 1.1, sin(t * PI) * 1.2 + 0.55, (t - 0.5) * 22.0)
+			post.material_override = wood
+			bridge.add_child(post)
+	var lily: Array[Transform3D] = []
+	var flower: Array[Transform3D] = []
+	for i in 22:
+		var a := _rng.randf() * TAU
+		var r := _rng.randf_range(2.5, 9.5)
+		var p := POND + Vector3(cos(a) * r, -0.08, sin(a) * r * 0.72)
+		if absf(p.x - POND.x) < 1.8:
+			continue
+		lily.append(Transform3D(Basis.from_euler(Vector3(0, _rng.randf() * TAU, 0)).scaled(Vector3(1, 0.05, 1)), p))
+		if _rng.randf() < 0.45:
+			flower.append(Transform3D(Basis(), p + Vector3(0.1, 0.12, 0)))
+	_multimesh("LilyPads", _sphere(0.6, 12, 4), _mat(Color(0.25, 0.6, 0.25)), lily)
+	_multimesh("LilyFlowers", _sphere(0.18, 8, 4), _mat(Color(1.0, 0.6, 0.8)), flower)
+
+
+## Farolas a lo largo del camino de tierra; se encienden de noche.
+func _build_lamps() -> void:
+	var pole := _mat(Color(0.18, 0.18, 0.22))
+	var glow := StandardMaterial3D.new()
+	glow.albedo_color = Color(1.0, 0.85, 0.55)
+	glow.emission_enabled = true
+	glow.emission = Color(1.0, 0.75, 0.4)
+	glow.emission_energy_multiplier = 3.0
+	for k in 7:
+		var z := 14.0 + k * 18.0
+		var side := -1.0 if k % 2 == 0 else 1.0
+		var x := sin(z * 0.03) * 6.0 * smoothstep(10.0, 40.0, z) + side * 2.8
+		var base := Vector3(x, height(x, z), z)
+		var post := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = 0.07
+		c.bottom_radius = 0.1
+		c.height = 3.2
+		post.mesh = c
+		post.position = base + Vector3(0, 1.6, 0)
+		post.material_override = pole
+		add_child(post)
+		var bulb := MeshInstance3D.new()
+		bulb.mesh = _sphere(0.28, 12, 8)
+		bulb.position = base + Vector3(0, 3.35, 0)
+		bulb.material_override = glow
+		bulb.add_to_group("night_light")
+		add_child(bulb)
+		var light := OmniLight3D.new()
+		light.position = base + Vector3(0, 3.2, 0)
+		light.light_color = Color(1.0, 0.8, 0.5)
+		light.light_energy = 1.6
+		light.omni_range = 9.0
+		light.add_to_group("night_light")
+		add_child(light)
+
+
+## Luciérnagas que brillan de noche cerca de la casa y del estanque.
+func _build_fireflies() -> void:
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_color = Color(1.0, 1.0, 0.5)
+	var xf: Array[Transform3D] = []
+	for i in 120:
+		var p := Vector2(_rng.randf_range(-60, 60), _rng.randf_range(-50, 60))
+		if _too_close(p, 18.0):
+			continue
+		xf.append(Transform3D(Basis(), Vector3(p.x, height(p.x, p.y) + _rng.randf_range(0.4, 2.2), p.y)))
+	_multimesh("Fireflies", _sphere(0.05, 6, 3), glow, xf)
+	_fireflies = get_node("Fireflies")
+	_fireflies.add_to_group("night_light")
+
+
+## Bandadas de pájaros sencillos (cuerpo y dos alas) dando vueltas en el cielo.
+func _build_birds() -> void:
+	var mat := _mat(Color(0.25, 0.25, 0.3))
+	for i in 9:
+		var bird := Node3D.new()
+		for side in [-1.0, 1.0]:
+			var wing := MeshInstance3D.new()
+			var b := BoxMesh.new()
+			b.size = Vector3(0.9, 0.04, 0.35)
+			wing.mesh = b
+			wing.position = Vector3(side * 0.45, 0, 0)
+			wing.material_override = mat
+			var pivot := Node3D.new()
+			pivot.add_child(wing)
+			bird.add_child(pivot)
+		var body := MeshInstance3D.new()
+		body.mesh = _sphere(0.18, 8, 4)
+		body.scale = Vector3(1, 0.8, 2)
+		body.material_override = mat
+		bird.add_child(body)
+		bird.set_meta("center", Vector3(_rng.randf_range(-60, 60), _rng.randf_range(22, 34), _rng.randf_range(-70, 40)))
+		bird.set_meta("radius", _rng.randf_range(12, 25))
+		bird.set_meta("speed", _rng.randf_range(0.15, 0.3))
+		bird.set_meta("phase", _rng.randf() * TAU)
+		add_child(bird)
+		_birds.append(bird)
 
 
 ## Altura del terreno: 0 junto a la casa y lomas suaves cuanto más lejos.
@@ -79,6 +242,7 @@ func _build_ground() -> void:
 	mi.mesh = st.commit()
 	var mat := StandardMaterial3D.new()
 	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true  # si no, el verde sale lavado (casi blanco)
 	mat.roughness = 0.95
 	mi.material_override = mat
 	add_child(mi)
@@ -215,6 +379,8 @@ func _build_clouds() -> void:
 			puff.scale = Vector3(s * 1.4, s * 0.8, s)
 			puff.position = Vector3(b * 7.0 - 20 + _rng.randf_range(-2, 2), _rng.randf_range(-1, 2), _rng.randf_range(-4, 4))
 			puff.material_override = mat
+			if b == 0:
+				puff.add_to_group("cloud")  # todas comparten material: basta uno
 			puff.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			cloud.add_child(puff)
 		add_child(cloud)
