@@ -90,10 +90,16 @@ func _build_tree() -> void:
 ## stone_path.glb): losas de 1,6 x 1,6 m con las piedras sobresaliendo unos
 ## 4 cm, desde el centro hasta cada puerta. Solo se ven; se pisa el suelo.
 func _build_stone_paths() -> void:
-	var spots: Array[Vector3] = [Vector3.ZERO]
-	for k in range(1, 5):
-		var d := PATH_TILE * k
-		spots.append_array([Vector3(0, 0, -d), Vector3(-d, 0, 0), Vector3(d, 0, 0)])
+	# caminos de dos losas de ancho (3,2 m) desde el centro hasta cada puerta
+	var h := PATH_TILE / 2
+	var spots: Array[Vector3] = []
+	for a in [-h, h]:
+		for b in [-h, h]:
+			spots.append(Vector3(a, 0, b))
+	for k in range(1, 4):
+		var d := h + PATH_TILE * k
+		for o in [-h, h]:
+			spots.append_array([Vector3(o, 0, -d), Vector3(-d, 0, o), Vector3(d, 0, o)])
 	for i in spots.size():
 		var tile: Node3D = STONE_PATH.instantiate()
 		add_child(tile)
