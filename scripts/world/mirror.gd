@@ -38,23 +38,6 @@ func _ready() -> void:
 	_viewport.size = Vector2i(resolution * 2, int(resolution * 2 * size.y / size.x))
 	_viewport.msaa_3d = Viewport.MSAA_4X
 	_viewport.use_hdr_2d = false
-
-
-## La imagen del espejo vuelve a pasar por el tono de color de la cámara
-## principal: aquí se dibuja sin tono ni ajustes para no aplicarlos dos veces.
-func _mirror_environment() -> void:
-	var world_env := get_viewport().find_child("WorldEnvironment", true, false) as WorldEnvironment
-	if world_env == null:
-		var root := get_tree().current_scene if get_tree().current_scene else get_tree().root
-		world_env = root.find_child("WorldEnvironment", true, false) as WorldEnvironment
-	if world_env and world_env.environment:
-		var env := world_env.environment.duplicate() as Environment
-		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
-		env.tonemap_exposure = 1.0
-		env.adjustment_enabled = false
-		env.glow_enabled = false
-		_camera.environment = env
-
 	var quad := QuadMesh.new()
 	quad.size = size
 	_quad = MeshInstance3D.new()
@@ -72,6 +55,20 @@ func _mirror_environment() -> void:
 	_reflect_mat.uv1_scale = Vector3(-1, 1, 1)  # el reflejo va al revés
 	_reflect_mat.uv1_offset = Vector3(1, 0, 0)
 	_quad.material_override = _glass_mat
+
+
+## La imagen del espejo vuelve a pasar por el tono de color de la cámara
+## principal: aquí se dibuja sin tono ni ajustes para no aplicarlos dos veces.
+func _mirror_environment() -> void:
+	var root := get_tree().current_scene if get_tree().current_scene else get_tree().root
+	var world_env := root.find_child("WorldEnvironment", true, false) as WorldEnvironment
+	if world_env and world_env.environment:
+		var env := world_env.environment.duplicate() as Environment
+		env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
+		env.tonemap_exposure = 1.0
+		env.adjustment_enabled = false
+		env.glow_enabled = false
+		_camera.environment = env
 
 
 func set_active(value: bool) -> void:
