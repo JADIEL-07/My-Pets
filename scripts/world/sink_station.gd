@@ -101,6 +101,14 @@ func on_station_key(key: Key) -> void:
 		_stop_brushing()
 
 
+## Objetos para la barra de objetos (iconos provisionales).
+func station_items() -> Array:
+	return [
+		{"icon": "🪥", "name": "Cepillo de dientes", "use": on_station_key.bind(KEY_C)},
+		{"icon": "🚰", "name": "Grifo", "use": on_station_action},
+	]
+
+
 ## Mientras sostiene el cepillo el ratón lo mueve (no la cámara).
 func wants_mouse() -> bool:
 	return _brushing

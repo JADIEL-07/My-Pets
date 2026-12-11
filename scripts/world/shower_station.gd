@@ -125,6 +125,15 @@ func station_hint() -> String:
 	return "1: jabón · 2: champú · F: regadera · Clic: acariciar · E: salir"
 
 
+## Objetos para la barra de objetos (iconos provisionales).
+func station_items() -> Array:
+	return [
+		{"icon": "🧼", "name": "Jabón", "use": on_station_key.bind(KEY_1)},
+		{"icon": "🧴", "name": "Champú", "use": on_station_key.bind(KEY_2)},
+		{"icon": "🚿", "name": "Regadera", "use": on_station_action},
+	]
+
+
 func on_station_click() -> void:
 	_player.pet.pet_reaction()
 	_player.care("happiness", 6.0, 2)

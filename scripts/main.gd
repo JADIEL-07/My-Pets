@@ -16,6 +16,7 @@ const CONTROLS_TEXT := "WASD moverse · Shift correr · Espacio saltar · Ratón
 var rooms: Array[Room] = []
 var stats: PetStats
 var settings: SettingsPanel
+var item_bar: ItemBar
 
 
 func open_settings() -> void:
@@ -63,6 +64,10 @@ func _ready() -> void:
 		stats.care("hunger", 25.0)
 		player.pet.happy())
 	hud.camera_pressed.connect(func(): player.set_first_person(not player.first_person))
+	# barra de objetos: aparece al usar un mueble que ofrece objetos
+	item_bar = ItemBar.new()
+	item_bar.name = "ItemBar"
+	hud.add_child(item_bar)
 	# ventana de Ajustes (botón del menú); con ella abierta el ratón queda libre
 	settings = SettingsPanel.new()
 	settings.name = "Settings"
@@ -262,6 +267,12 @@ func _enter_room(index: int) -> void:
 
 
 func _update_action_hint() -> void:
+	if item_bar:
+		var with_items: bool = player.station != null and player.station.has_method("station_items")
+		item_bar.set_items(player.station.station_items() if with_items else [])
+		var up := 130.0 if item_bar.visible else 0.0  # el texto, encima de la barra
+		action_label.offset_top = -110 - up
+		action_label.offset_bottom = -70 - up
 	if player.station != null:
 		if player.station.has_method("station_hint"):
 			action_label.text = player.station.station_hint()
