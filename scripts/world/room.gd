@@ -75,6 +75,10 @@ func _build_shell() -> void:
 const DOOR_MODEL := preload("res://assets/models/props/door.glb")
 const DOOR_LEAF_HEIGHT := 2.32  # alto de la hoja en el modelo
 const DOOR_OPEN_DEG := 100.0
+const DOOR_USE_DISTANCE := 1.4
+var _door_leaf: Node3D
+var _door_center := Vector3.ZERO
+var _door_open := true
 
 
 func _build_door(center: Vector3) -> void:
@@ -83,9 +87,37 @@ func _build_door(center: Vector3) -> void:
 	door.scale = Vector3.ONE * (DOOR_HEIGHT / DOOR_LEAF_HEIGHT)
 	door.position = center + Vector3(0, 0, WALL / 2 + 0.14)  # marco sobre la cara de fuera
 	add_child(door)
-	var leaf := door.find_child("Hoja", true, false) as Node3D
-	if leaf:
-		leaf.rotation.y = deg_to_rad(DOOR_OPEN_DEG)  # abierta hacia dentro de la sala
+	_door_leaf = door.find_child("Hoja", true, false) as Node3D
+	if _door_leaf == null:
+		return
+	_door_leaf.rotation.y = deg_to_rad(DOOR_OPEN_DEG)  # empieza abierta hacia dentro
+	# colisión de la hoja (gira con ella): con la puerta cerrada no se pasa
+	var body := StaticBody3D.new()
+	var col := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(1.36, 2.3, 0.12)
+	col.shape = shape
+	col.position = Vector3(0.68, 1.15, 0)  # la bisagra es el origen de la hoja
+	body.add_child(col)
+	_door_leaf.add_child(body)
+	_door_center = door.position
+
+
+## ¿Está el gato junto a la puerta (por dentro o por fuera)?
+func near_door(player: CatPlayer) -> bool:
+	return _door_leaf != null and player.global_position.distance_to(to_global(_door_center)) < DOOR_USE_DISTANCE
+
+
+func door_is_open() -> bool:
+	return _door_open
+
+
+## Abre o cierra la puerta girando la hoja sobre la bisagra.
+func toggle_door() -> void:
+	_door_open = not _door_open
+	var target := deg_to_rad(DOOR_OPEN_DEG if _door_open else 0.0)
+	create_tween().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT) \
+			.tween_property(_door_leaf, "rotation:y", target, 0.6)
 
 
 ## Tejado a dos aguas (triangular) sobre el techo: dos faldones de tejas que

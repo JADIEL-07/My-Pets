@@ -116,11 +116,27 @@ func _update_action_hint() -> void:
 		controls_label.visible = false
 		return
 	controls_label.visible = true
+	var door := _door_near()
+	if door:
+		action_label.text = "E: " + ("Cerrar puerta" if door.door_is_open() else "Abrir puerta")
+		return
 	var action := rooms[current].action_name_for(player) if current >= 0 else ""
 	action_label.text = "E: " + action if action != "" else ""
 
 
+## Habitación cuya puerta tiene el gato al lado (o null).
+func _door_near() -> Room:
+	for room in rooms:
+		if room.near_door(player):
+			return room
+	return null
+
+
 func _on_interact() -> void:
+	var door := _door_near()
+	if door:
+		door.toggle_door()
+		return
 	if current < 0:
 		return
 	var room := rooms[current]
