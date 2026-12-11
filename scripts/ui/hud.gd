@@ -8,6 +8,7 @@ extends CanvasLayer
 signal action_pressed  # botón de la huella (= tecla E)
 signal feed_pressed  # comedero
 signal camera_pressed  # gato (= tecla V)
+signal menu_pressed(item: String)  # botones del menú lateral
 
 const PORTRAIT := preload("res://assets/ui/cat_portrait.png")
 const FONT_OUTLINE := Color(0.1, 0.12, 0.25)
@@ -142,6 +143,7 @@ func _build_menu(root: Control) -> void:
 		var item = MENU[i]
 		var b := _icon_button(item[0], item[1], Color(1.0, 0.78, 0.2) if i == 0 else Color(0.3, 0.38, 0.62))
 		b.position = Vector2(20, y)
+		b.pressed.connect(func(): menu_pressed.emit(item[1]))
 		root.add_child(b)
 		y += 84.0
 

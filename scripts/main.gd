@@ -15,6 +15,12 @@ const CONTROLS_TEXT := "WASD moverse · Shift correr · Espacio saltar · Ratón
 
 var rooms: Array[Room] = []
 var stats: PetStats
+var settings: SettingsPanel
+
+
+func open_settings() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	settings.open()
 var current := -1
 
 @onready var player: CatPlayer = $Player
@@ -56,6 +62,14 @@ func _ready() -> void:
 		stats.care("hunger", 25.0)
 		player.pet.happy())
 	hud.camera_pressed.connect(func(): player.set_first_person(not player.first_person))
+	# ventana de Ajustes (botón del menú); con ella abierta el ratón queda libre
+	settings = SettingsPanel.new()
+	settings.name = "Settings"
+	hud.add_child(settings)
+	settings.closed.connect(func(): Input.mouse_mode = Input.MOUSE_MODE_CAPTURED)
+	hud.menu_pressed.connect(func(item: String):
+		if item == "Ajustes":
+			open_settings())
 	title_label.position.y = 96  # nombre de la sala debajo de las barras
 
 
