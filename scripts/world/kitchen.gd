@@ -9,6 +9,7 @@ const FRIDGE := preload("res://assets/models/props/fridge.glb")
 const CABINET := preload("res://assets/models/props/kitchen_cabinet.glb")
 const COUNTER := preload("res://assets/models/props/kitchen_counter.glb")  # mezón a juego (hecho a mano)
 const STOVE := preload("res://assets/models/props/stove.glb")
+const CHAIR := preload("res://assets/models/props/chair.glb")
 
 
 func _init() -> void:
@@ -28,6 +29,11 @@ func _build_props() -> void:
 	_place(COUNTER, "Counter", Vector3(-2.1, 0, back(0.0)), Vector3(1.01, 2.12, 0.67), true)
 	_place(CABINET, "Cabinet", Vector3(-1.08, 0, back(0.0)), Vector3(1.04, 2.12, 0.67), true)
 	_place(STOVE, "Stove", Vector3(-0.17, 0, back(0.0)), Vector3(0.78, 0.94, 0.72), true)
+	# Sillas (Hunyuan, blender/props/chair_ai.blend): alrededor de donde irá la
+	# mesa, en el centro de la cocina, mirando hacia ella
+	for c in [[Vector3(1.6, 0, -0.75), 0.0], [Vector3(1.6, 0, 0.75), PI]]:
+		_place(CHAIR, "Chair", c[0], Vector3(0.48, 0.9, 0.46), false)
+		get_child(get_child_count() - 2).rotation.y = c[1]  # el modelo (antes de su colisión)
 	# Plato del gato en el suelo, delante de la cocina
 	add_cylinder("CatBowl", 0.13, 0.06, Vector3(0.6, 0.03, back(1.1)), Color(0.95, 0.45, 0.5))
 	add_cylinder("CatFood", 0.1, 0.02, Vector3(0.6, 0.065, back(1.1)), Color(0.6, 0.4, 0.25))
@@ -62,6 +68,9 @@ func _place(scene: PackedScene, node_name: String, pos: Vector3, size: Vector3, 
 	if on_wall:
 		shape.size = size
 		col.position = Vector3(pos.x, size.y / 2, pos.z + size.z / 2)
+	elif node_name == "Chair":  # la silla entera es un bloque (el gatito no cabe debajo)
+		shape.size = size
+		col.position = Vector3(pos.x, size.y / 2, pos.z)
 	else:
 		shape.size = Vector3(size.x * 0.62, 0.08, size.z * 0.5)
 		col.position = Vector3(pos.x, 0.74, pos.z)

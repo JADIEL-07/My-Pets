@@ -47,6 +47,12 @@ func _ready() -> void:
 		rooms.append(room)
 	_build_house_roof(patio.room_width / 2.0, rooms[1].room_depth, rooms[1].room_width, rooms[1].room_height)
 	_build_surroundings()
+	# optimización: piezas simples quietas juntadas en una malla por material
+	# (cada sala por separado, para que se sigan ocultando las que no se ven)
+	for room in rooms:
+		MeshMerger.merge(room)
+	MeshMerger.merge($HouseRoof)
+	MeshMerger.merge($Surroundings)
 	controls_label.text = CONTROLS_TEXT
 	controls_label.visible = false
 	player.interact_pressed.connect(_on_interact)
@@ -201,7 +207,8 @@ func _solid(parent: Node3D, size: Vector3, pos: Vector3, color: Color, collide :
 
 ## Alrededores de la casa: un prado grande (el suelo ya no acaba en el vacío),
 ## un anillo de árboles y colinas suaves a lo lejos. Solo decoran.
-const SURROUND_TREE := preload("res://assets/models/props/tree.glb")
+## Versión ligera del árbol (2 400 caras en vez de 40 000) para los de lejos.
+const SURROUND_TREE := preload("res://assets/models/props/tree_low.glb")
 const MEADOW := Color(0.5, 0.78, 0.32)
 
 
