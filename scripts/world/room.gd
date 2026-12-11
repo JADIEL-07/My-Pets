@@ -11,7 +11,9 @@ extends Node3D
 @export var wall_color := Color(0.95, 0.9, 0.8)
 
 const WALL := 0.2
-const DOOR_WIDTH := 1.6
+## Hueco en la pared: 8 cm más ancho que el interior del marco (1,6 m), así el
+## canto de la pared queda escondido dentro de las jambas (antes asomaba).
+const DOOR_WIDTH := 1.68
 const DOOR_HEIGHT := 2.6
 ## Por debajo de esta altura un objeto no bloquea (alfombras, platos...).
 const MIN_COLLIDE_HEIGHT := 0.08
@@ -98,7 +100,7 @@ func _build_door(center: Vector3) -> void:
 	# patio juntas, y despegado 2 mm del suelo
 	var frame := door.find_child("Marco", true, false) as Node3D
 	if frame:  # solo el marco: si se escala la hoja, al abrirse se alarga
-		frame.scale = Vector3(1.03, 1.0, 2.3)
+		frame.scale = Vector3(1.0, 1.0, 2.3)
 	door.position.y = 0.002
 	add_child(door)
 	_door_leaf = door.find_child("Hoja", true, false) as Node3D
