@@ -122,7 +122,7 @@ func use(player: CatPlayer) -> void:
 func station_hint() -> String:
 	if _clean_msg > 0.0:
 		return "¡Limpio! · E: salir"
-	return "1: jabón · 2: champú · F: regadera · Clic: acariciar · E: salir"
+	return "1: jabón · 2: champú · 3: regadera · Clic: acariciar · E: salir"
 
 
 ## Objetos para la barra de objetos (iconos provisionales).

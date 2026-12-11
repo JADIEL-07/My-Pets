@@ -133,7 +133,7 @@ func station_hint() -> String:
 		return "¡Dientes limpios! · E: salir"
 	if _brushing:
 		return "Ratón: mover el cepillo a la boca y frotar · Dientes %d%% · C: soltar" % int(_clean * 100)
-	return "C: cepillo de dientes · Clic: acariciar · F: abrir el grifo · E: salir"
+	return "1: cepillo de dientes · 2: grifo · Clic: acariciar · E: salir"
 
 
 func _mouth_point() -> Vector3:

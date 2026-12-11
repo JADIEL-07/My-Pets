@@ -60,6 +60,14 @@ func _ready() -> void:
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.pressed.connect(_on_slot.bind(i))
+		var num := Label.new()  # número de la casilla, en la esquina
+		num.add_theme_font_size_override("font_size", 18)
+		num.add_theme_color_override("font_color", Color.WHITE)
+		num.add_theme_color_override("font_outline_color", Color(0.15, 0.12, 0.35))
+		num.add_theme_constant_override("outline_size", 6)
+		num.position = Vector2(8, 2)
+		num.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(num)
 		add_child(b)
 		_slots.append(b)
 	_marker = Label.new()
@@ -105,6 +113,16 @@ func use(index: int) -> void:
 	t.tween_property(b, "scale", Vector2.ONE, 0.12)
 
 
+## Teclas 1-9: eligen y usan el objeto con ese número.
+func _unhandled_input(event: InputEvent) -> void:
+	if not visible or not (event is InputEventKey) or not event.pressed or event.echo:
+		return
+	var k: int = event.physical_keycode
+	if k >= KEY_1 and k <= KEY_9:
+		use(k - KEY_1)
+		get_viewport().set_input_as_handled()
+
+
 func _on_slot(i: int) -> void:
 	use(_first + i)
 
@@ -129,6 +147,7 @@ func _refresh() -> void:
 		else:
 			b.icon = null
 			b.text = it["icon"]
+		(b.get_child(0) as Label).text = str(idx + 1)  # número para elegirlo con el teclado
 		var on := idx == selected
 		for st in ["normal", "hover", "pressed", "focus"]:
 			var sb := StyleBoxFlat.new()
@@ -144,7 +163,7 @@ func _refresh() -> void:
 	_marker.visible = vis >= 0 and vis < VISIBLE_SLOTS and not items.is_empty()
 	if _marker.visible:
 		_marker.position = _slots[vis].position + Vector2(SLOT.x / 2 - 14, -38)
-	_name.text = "%d · %s" % [selected + 1, items[selected]["name"]] if not items.is_empty() else ""
+	_name.text = items[selected]["name"] if not items.is_empty() else ""
 
 
 func _arrow(text: String) -> Button:

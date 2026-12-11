@@ -252,7 +252,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if station.has_method("on_station_action"):
 			station.on_station_action()
 	elif station != null and event is InputEventKey and event.pressed and not event.echo \
-			and event.physical_keycode in [KEY_1, KEY_2, KEY_3, KEY_C] and station.has_method("on_station_key"):
+			and event.physical_keycode in [KEY_C] and station.has_method("on_station_key"):  # los números los usa la barra de objetos
 		station.on_station_key(event.physical_keycode)
 	elif station != null and (event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel")):
 		end_station()

@@ -17,6 +17,7 @@ var rooms: Array[Room] = []
 var stats: PetStats
 var settings: SettingsPanel
 var item_bar: ItemBar
+var hint_bar: HintBar
 
 
 func open_settings() -> void:
@@ -74,6 +75,9 @@ func _ready() -> void:
 	item_bar = ItemBar.new()
 	item_bar.name = "ItemBar"
 	hud.add_child(item_bar)
+	hint_bar = HintBar.new()
+	hint_bar.name = "HintBar"
+	hud.add_child(hint_bar)
 	# ventana de Ajustes (botón del menú); con ella abierta el ratón queda libre
 	settings = SettingsPanel.new()
 	settings.name = "Settings"
@@ -273,7 +277,16 @@ func _enter_room(index: int) -> void:
 	title_label.text = rooms[current].room_name
 
 
+## Calcula el texto de ayuda (en action_label, que no se ve) y lo muestra con
+## las pastillas de HintBar, por encima de la barra de objetos si está abierta.
 func _update_action_hint() -> void:
+	_compute_action_hint()
+	action_label.visible = false
+	if hint_bar:
+		hint_bar.show_text(action_label.text, 130.0 if item_bar and item_bar.visible else 0.0)
+
+
+func _compute_action_hint() -> void:
 	if item_bar:
 		var with_items: bool = player.station != null and player.station.has_method("station_items")
 		item_bar.set_items(player.station.station_items() if with_items else [])
