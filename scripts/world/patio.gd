@@ -13,6 +13,7 @@ const PATH := Color(0.78, 0.72, 0.6)
 const WOOD := Color(0.62, 0.45, 0.3)
 const TREE := preload("res://assets/models/props/tree.glb")
 const GRASS_TEXTURE := preload("res://assets/textures/grass_patio.png")
+const SWING := preload("res://assets/models/props/swing.glb")
 const STONES := preload("res://assets/models/props/stones.glb")
 const GRASS_TUFT := preload("res://assets/models/props/grass_tuft.glb")
 const TREE_SCALE := 1.4  # árbol grande: 6,7 m de alto
@@ -45,16 +46,27 @@ func _build_shell() -> void:
 func _build_props() -> void:
 	# Caminitos de piedra desde el centro hasta cada puerta
 	_build_stone_paths()
-	# suelo de césped liso (sin las flores pintadas: se veía desordenado)
-	_scatter_nature()
-	_build_tree()
-	# Juguetes
-	# Juguetes a la medida del gatito
-	add_box("ToyBox", Vector3(0.6, 0.4, 0.45), Vector3(-3.5, 0.2, 3.8), Color(0.9, 0.3, 0.3))
-	add_sphere("ToyBlock", 0.07, Vector3(-3.4, 0.47, 3.8), Color(0.3, 0.5, 1.0))
-	add_sphere("Ball", 0.12, Vector3(2.6, 0.12, 2.4), Color(1.0, 0.8, 0.1))
-	# Banco de madera
-	add_box("Bench", Vector3(2.0, 0.45, 0.6), Vector3(3.4, 0.225, 4.6), WOOD)
+	# El columpio es el único centro de atención del patio (blender/props/swing.blend)
+	_build_swing()
+
+
+## Columpio de dos asientos en el centro, sobre la plazoleta, mirando a la valla.
+## Choca solo con las patas (el gato puede pasar por debajo de la viga).
+func _build_swing() -> void:
+	var swing: Node3D = SWING.instantiate()
+	swing.name = "Swing"
+	add_child(swing)
+	var body := StaticBody3D.new()
+	for sx in [-1.0, 1.0]:
+		for sz in [-1.0, 1.0]:
+			var col := CollisionShape3D.new()
+			var cyl := CylinderShape3D.new()
+			cyl.radius = 0.22
+			cyl.height = 2.4
+			col.shape = cyl
+			col.position = Vector3(sx * 1.6, 1.2, sz * 0.6)
+			body.add_child(col)
+	swing.add_child(body)
 
 
 ## Árbol grande en el centro del patio (modelo de 4,8 m x TREE_SCALE).
