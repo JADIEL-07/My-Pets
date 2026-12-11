@@ -60,6 +60,8 @@ func _build_shell() -> void:
 	_wall("front", Vector3(0, 0, d / 2 - WALL / 2), w, false, wall_color)
 	_wall("left", Vector3(-w / 2 + WALL / 2, 0, 0), d, true, side_color)
 	_wall("right", Vector3(w / 2 - WALL / 2, 0, 0), d, true, side_color)
+	if has_ceiling:
+		_decorate_walls()
 
 	if has_ceiling:
 		if own_roof:
@@ -179,6 +181,56 @@ func _build_roof() -> void:
 		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 		gable.material_override = mat
 		add_child(gable)
+
+
+## Decoración de las paredes de dentro: papel pintado con huellitas y
+## corazones (assets/textures/wallpaper_paws.png) teñido del color del cuarto,
+## zócalo blanco abajo y una franja de color más fuerte arriba.
+const WALLPAPER := preload("res://assets/textures/wallpaper_paws.png")
+const WALLPAPER_REPEAT := 1.3  # metros que ocupa una copia del dibujo
+const SKIRT_H := 0.14
+const STRIPE_H := 0.1
+const STRIPE_Y := 0.35  # distancia de la franja al techo
+
+
+func _decorate_walls() -> void:
+	for node in get_children():
+		var n := String(node.name)
+		if n.ends_with("Outside") or not (n.contains("Wall")):
+			continue
+		var mi := node as MeshInstance3D
+		var mat := mi.mesh.surface_get_material(0) as StandardMaterial3D
+		mat.albedo_texture = WALLPAPER
+		mat.uv1_triplanar = true
+		mat.uv1_world_triplanar = true
+		mat.uv1_scale = Vector3.ONE / WALLPAPER_REPEAT
+	var w := room_width
+	var d := room_depth
+	var inner := WALL + 0.015
+	var stripe := wall_color.darkened(0.25)
+	var skirt := Color(1, 1, 1)
+	# fondo y laterales enteros; delante, a los dos lados de la puerta
+	var runs := [
+		[Vector3(0, 0, -d / 2 + inner), w - WALL * 2, false],
+		[Vector3(-w / 2 + inner, 0, 0), d - WALL * 2, true],
+		[Vector3(w / 2 - inner, 0, 0), d - WALL * 2, true],
+	]
+	if doors.has("front"):
+		var c: float = doors["front"]
+		var left_len := (c - DOOR_WIDTH / 2) - (-w / 2 + WALL)
+		var right_len := (w / 2 - WALL) - (c + DOOR_WIDTH / 2)
+		runs.append([Vector3(-w / 2 + WALL + left_len / 2, 0, d / 2 - inner), left_len, false])
+		runs.append([Vector3(w / 2 - WALL - right_len / 2, 0, d / 2 - inner), right_len, false])
+	else:
+		runs.append([Vector3(0, 0, d / 2 - inner), w - WALL * 2, false])
+	for r in runs:
+		var pos: Vector3 = r[0]
+		var length: float = r[1]
+		var size := Vector3(0.03, 1, length) if r[2] else Vector3(length, 1, 0.03)
+		var sk := _add_mesh("Skirting", _box_mesh(size * Vector3(1, SKIRT_H, 1)), pos + Vector3(0, SKIRT_H / 2, 0), skirt)
+		sk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var st := _add_mesh("Stripe", _box_mesh(size * Vector3(1, STRIPE_H, 1)), pos + Vector3(0, room_height - STRIPE_Y, 0), stripe)
+		st.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 ## Pared de largo 'length' centrada en 'center' (a lo largo de Z si 'along_z').
