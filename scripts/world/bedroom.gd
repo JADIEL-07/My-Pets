@@ -172,6 +172,7 @@ const MATTRESS_HALF_W := 0.66
 const COVER_FROM := -0.04  # borde del cuello (la cabeza queda fuera)
 const COVER_TO := 0.98  # pies del colchón
 const COVER_Y := 0.665  # tela apoyada en el colchón
+const FOLD_WIDTH := 0.13  # ancho del doblez de sábana
 const DROP := 0.24  # cuánto cae por los lados y los pies
 const BODY := Vector3(0.0, 0.2, 0.05)  # bulto del cuerpo: x, alto extra, z
 const BODY_SIZE := Vector2(0.26, 0.16)  # ancho y largo del bulto
@@ -182,44 +183,51 @@ func _cover_height(x: float, z: float) -> float:
 	return COVER_Y + bump
 
 
-func _make_cover() -> MeshInstance3D:
-	var bed := get_node("Bed") as Node3D
+## Punto de la tela sobre la cama: sigue el colchón y el bulto del cuerpo, y por
+## fuera del colchón cuelga hacia abajo redondeando el borde. 'lift' la separa
+## un poco de la manta (para el doblez de sábana que va encima).
+func _cloth_point(x: float, z: float, lift: float) -> Vector3:
+	var p := Vector3(x, _cover_height(clampf(x, -MATTRESS_HALF_W, MATTRESS_HALF_W), minf(z, COVER_TO)) + lift, z)
+	var over_x := maxf(0.0, absf(x) - MATTRESS_HALF_W)
+	var over_z := maxf(0.0, z - COVER_TO)
+	var over := sqrt(over_x * over_x + over_z * over_z)
+	if over > 0.0:
+		var k := over / DROP
+		p.y = COVER_Y - DROP * sin(k * PI / 2) - 0.01 + lift
+		var out := Vector3(signf(x) * over_x, 0, over_z).normalized() if over > 0.001 else Vector3.ZERO
+		p -= out * (over * (1.0 - cos(k * PI / 2)) * 0.9 - lift)  # la caída se pega al colchón
+	return p
+
+
+## Tela de z0 a z1 (y de lado a lado, con su caída).
+func _cloth_mesh(z0: float, z1: float, lift: float, nz: int, uv_rep: float) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var nx := 48
-	var nz := 48
-	var w := MATTRESS_HALF_W + DROP  # la tela se extiende y luego cae
+	var w := MATTRESS_HALF_W + DROP
 	var pts := []
 	for j in nz + 1:
 		var row := []
-		var tz := float(j) / nz
-		var z := lerpf(COVER_FROM, COVER_TO + DROP, tz)
+		var z := lerpf(z0, z1, float(j) / nz)
 		for i in nx + 1:
-			var x := lerpf(-w, w, float(i) / nx)
-			var p := Vector3(x, _cover_height(clampf(x, -MATTRESS_HALF_W, MATTRESS_HALF_W), minf(z, COVER_TO)), z)
-			# por fuera del colchón la tela cuelga hacia abajo, redondeando el borde
-			var over_x := maxf(0.0, absf(x) - MATTRESS_HALF_W)
-			var over_z := maxf(0.0, z - COVER_TO)
-			var over := sqrt(over_x * over_x + over_z * over_z)
-			if over > 0.0:
-				var k := over / DROP
-				p.y = COVER_Y - DROP * sin(k * PI / 2) - 0.01
-				var out := Vector3(signf(x) * over_x, 0, over_z).normalized() if over > 0.001 else Vector3.ZERO
-				p -= out * over * (1.0 - cos(k * PI / 2)) * 0.9  # la caída se pega al colchón
-			row.append(p)
+			row.append(_cloth_point(lerpf(-w, w, float(i) / nx), z, lift))
 		pts.append(row)
 	for j in nz:
 		for i in nx:
 			var quad := [pts[j][i], pts[j][i + 1], pts[j + 1][i + 1], pts[j + 1][i]]
 			var uvs := [Vector2(i, j), Vector2(i + 1, j), Vector2(i + 1, j + 1), Vector2(i, j + 1)]
 			for k in [0, 1, 2, 0, 2, 3]:
-				st.set_uv((uvs[k] as Vector2) / Vector2(nx, nz) * 2.0)
+				st.set_uv((uvs[k] as Vector2) / Vector2(nx, nz) * uv_rep)
 				st.add_vertex(quad[k])
 	st.generate_normals()
-	var mesh := st.commit()
+	return st.commit()
+
+
+func _make_cover() -> MeshInstance3D:
+	var bed := get_node("Bed") as Node3D
 	var mi := MeshInstance3D.new()
 	mi.name = "SleepCover"
-	mi.mesh = mesh
+	mi.mesh = _cloth_mesh(COVER_FROM, COVER_TO + DROP, 0.0, 48, 2.0)
 	var mat: StandardMaterial3D
 	var blanket := bed.find_child("SleepBlanket", true, false) as MeshInstance3D
 	if blanket and blanket.get_active_material(0) is StandardMaterial3D:
@@ -231,20 +239,17 @@ func _make_cover() -> MeshInstance3D:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED  # la tela se ve por los dos lados
 	mi.material_override = mat
 	bed.add_child(mi)
-	# doblez en el cuello: rollito de tela blanca (la sábana vuelta)
-	var fold := CylinderMesh.new()
-	fold.top_radius = 0.035
-	fold.bottom_radius = 0.035
-	fold.height = MATTRESS_HALF_W * 2 + 0.04
-	var f := MeshInstance3D.new()
-	f.mesh = fold
-	f.rotation.z = PI / 2
-	f.position = Vector3(0, _cover_height(0.25, COVER_FROM) + 0.02, COVER_FROM + 0.02)
+	# doblez de la sábana en el cuello: banda de tela blanca vuelta sobre la
+	# manta, con la misma forma (bulto del cuerpo y caída por los lados)
+	var fold := MeshInstance3D.new()
+	fold.name = "SheetFold"
+	fold.mesh = _cloth_mesh(COVER_FROM - 0.01, COVER_FROM + FOLD_WIDTH, 0.012, 8, 1.0)
 	var fmat := StandardMaterial3D.new()
-	fmat.albedo_color = Color(0.97, 0.97, 1.0)
+	fmat.albedo_color = Color(0.96, 0.96, 1.0)
 	fmat.roughness = 0.9
-	f.material_override = fmat
-	mi.add_child(f)
+	fmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	fold.material_override = fmat
+	mi.add_child(fold)
 	return mi
 
 
