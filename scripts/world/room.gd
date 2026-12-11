@@ -14,7 +14,11 @@ const WALL := 0.2
 ## Hueco en la pared: 8 cm más ancho que el interior del marco (1,6 m), así el
 ## canto de la pared queda escondido dentro de las jambas (antes asomaba).
 const DOOR_WIDTH := 1.68
-const DOOR_HEIGHT := 2.6
+## Alto del hueco. El modelo de la puerta mide 2,6 m de hoja y su arco llega a
+## 3,06 m: se escala a esta altura para que el arco (2,71 m) quede por debajo
+## del techo (2,8 m) y no lo atraviese.
+const DOOR_HEIGHT := 2.3
+const DOOR_MODEL_HEIGHT := 2.6
 ## Por debajo de esta altura un objeto no bloquea (alfombras, platos...).
 const MIN_COLLIDE_HEIGHT := 0.08
 
@@ -95,6 +99,7 @@ func _build_door(center: Vector3) -> void:
 	var door: Node3D = DOOR_MODEL.instantiate()
 	door.name = "Door"
 	door.position = center  # el marco abraza la pared por los dos lados
+	door.scale.y = DOOR_HEIGHT / DOOR_MODEL_HEIGHT
 	# sin caras en el mismo plano que las paredes (parpadeaban): el marco es un
 	# poco más ancho que el hueco, más hondo que la pared del cuarto y la del
 	# patio juntas, y despegado 2 mm del suelo
