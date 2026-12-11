@@ -41,6 +41,7 @@ func _ready() -> void:
 		room.position = side * (patio_half + room.room_depth / 2.0)
 		room.rotation.y = entry[2]
 		room.own_roof = false  # la casa pone un tejado común (_build_house_roof)
+		room.exterior_color = HOUSE_WALL  # por fuera, todas del color de la fachada
 		$Rooms.add_child(room)
 		rooms.append(room)
 	_build_house_roof(patio.room_width / 2.0, rooms[1].room_depth, rooms[1].room_width, rooms[1].room_height)

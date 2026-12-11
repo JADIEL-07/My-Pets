@@ -19,10 +19,13 @@ const MIN_COLLIDE_HEIGHT := 0.08
 ## Medidas de esta sala (cada sala puede cambiarlas en _init).
 var room_width := 8.0
 var room_depth := 7.0
-var room_height := 4.0
+var room_height := 2.8  # igual que la fachada de la casa: el tejado apoya en ella
 var has_ceiling := true
 ## Si la sala pone su propio tejado (la casa lo desactiva para poner uno común).
 var own_roof := true
+## Color de las caras de fuera de la casa (la casa lo pone igual que la
+## fachada); transparente = la pared es igual por dentro y por fuera.
+var exterior_color := Color.TRANSPARENT
 ## Paredes con puerta: "front", "back", "left", "right" -> desplazamiento del
 ## centro de la puerta a lo largo de la pared (0 = centrada).
 var doors := {"front": 0.0}
@@ -91,7 +94,9 @@ func _build_door(center: Vector3) -> void:
 	# sin caras en el mismo plano que las paredes (parpadeaban): el marco es un
 	# poco más ancho que el hueco, más hondo que la pared del cuarto y la del
 	# patio juntas, y despegado 2 mm del suelo
-	door.scale = Vector3(1.03, 1.0, 2.3)
+	var frame := door.find_child("Marco", true, false) as Node3D
+	if frame:  # solo el marco: si se escala la hoja, al abrirse se alarga
+		frame.scale = Vector3(1.03, 1.0, 2.3)
 	door.position.y = 0.002
 	add_child(door)
 	_door_leaf = door.find_child("Hoja", true, false) as Node3D
@@ -189,6 +194,12 @@ func _wall(side: String, center: Vector3, length: float, along_z: bool, color: C
 		return center + (Vector3(0, y, offset) if along_z else Vector3(offset, y, 0))
 	if not doors.has(side):
 		add_box(node_name, size_of.call(length, h), at.call(0.0, h / 2), color)
+		# cara de fuera con el color de la fachada (capa fina pegada por fuera)
+		if exterior_color.a > 0.0 and side != "front":
+			var out := center.normalized() * (WALL / 2 + 0.01)
+			var skin := Vector3(0.02, h, length + WALL * 2) if along_z else Vector3(length + WALL * 2, h, 0.02)
+			var mi := _add_mesh(node_name + "Outside", _box_mesh(skin), center + out + Vector3(0, h / 2, 0), exterior_color)
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		return
 	var c: float = doors[side]
 	var a := -length / 2
@@ -239,6 +250,12 @@ func pet_in_bed(_value: bool) -> void:
 ## desde la cara interior de esa pared.
 func back(from_back: float) -> float:
 	return -room_depth / 2 + WALL + from_back
+
+
+func _box_mesh(size: Vector3) -> BoxMesh:
+	var m := BoxMesh.new()
+	m.size = size
+	return m
 
 
 func add_box(node_name: String, size: Vector3, pos: Vector3, color: Color) -> MeshInstance3D:
