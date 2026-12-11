@@ -1,4 +1,4 @@
-﻿class_name SinkStation
+class_name SinkStation
 extends Node3D
 ## Lavamanos con espejo, a tamaño real (encimera a 0,85 m). Delante tiene un
 ## taburete para el gatito: con E se sube, la encimera le queda por la cintura
@@ -38,7 +38,6 @@ const SCRUB_RATE := 1.6  # cuánto limpia cada metro frotado
 var _brushing := false
 var _brush: Node3D
 var _brush_offset := BRUSH_REST
-var _mouth_open := 0.0
 var _clean := 0.0
 var _done_msg := 0.0
 var _foam: Array[Node3D] = []
@@ -111,8 +110,8 @@ func on_station_mouse(relative: Vector2) -> void:
 	_brush_offset += Vector3(relative.x, -relative.y, 0) * BRUSH_SPEED
 	_brush_offset.x = clampf(_brush_offset.x, -0.14, 0.18)
 	_brush_offset.y = clampf(_brush_offset.y, -0.14, 0.08)
-	# frotar: moverse cerca de la boca abierta limpia los dientes
-	if _mouth_open > 0.6:
+	# frotar delante de la boca (cerrada: solo el gesto) limpia los dientes
+	if Vector2(_brush_offset.x, _brush_offset.y).length() < 0.035:
 		_clean = minf(1.0, _clean + (_brush_offset - before).length() * SCRUB_RATE)
 		if randf() < 0.35:
 			_add_foam()
@@ -208,8 +207,6 @@ func on_station_action() -> void:
 
 func on_station_exit() -> void:
 	_stop_brushing()
-	_player.pet.set_mouth_open(0.0)
-	_mouth_open = 0.0
 	mirror.active = false
 	_wash_left = 0.0
 	_water.visible = false
@@ -225,14 +222,6 @@ func _process(delta: float) -> void:
 		_brush.global_position = mouth + global_basis.x * _brush_offset.x + Vector3.UP * _brush_offset.y \
 				+ toward_mirror * BRUSH_DEPTH
 		_brush.global_rotation = global_rotation
-		# abre la boca al acercar el cepillo
-		var dist := Vector2(_brush_offset.x, _brush_offset.y).length()
-		var target := clampf(1.0 - (dist - 0.02) / 0.05, 0.0, 1.0)
-		_mouth_open = move_toward(_mouth_open, target, delta * 4.0)
-	else:
-		_mouth_open = move_toward(_mouth_open, 0.0, delta * 4.0)
-	if _player:
-		_player.pet.set_mouth_open(_mouth_open)
 	_water.visible = _wash_left > 0.0
 	if _wash_left > 0.0:
 		_wash_left -= delta

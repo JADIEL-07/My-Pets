@@ -26,10 +26,71 @@ func action_name() -> String:
 	return "Apagar luz" if lights_on else "Encender luz"
 
 
+# --- Dormir en la cama --------------------------------------------------------
+## Colchón (medido en blender/props/build_bed.py): el gatito se acuesta encima.
+const MATTRESS_TOP := 0.62
+const SLEEP_SPOT := Vector3(0.0, 0.0, -0.05)  # respecto a la cama, cerca de la almohada
+const BED_USE_DISTANCE := 1.6
+
+var _bed_pos := Vector3.ZERO
+var _sleeper: CatPlayer
+
+
+func action_name_for(player: CatPlayer) -> String:
+	if _near_bed(player):
+		return "Dormir"
+	return action_name()
+
+
+func interact(player: CatPlayer) -> bool:
+	if not _near_bed(player):
+		return false
+	_sleeper = player
+	var spot := to_global(_bed_pos + SLEEP_SPOT + Vector3(0, MATTRESS_TOP, 0))
+	# se acuesta mirando a los pies de la cama (+Z de la sala)
+	player.begin_station(self, spot, spot + global_basis.z, false)
+	player.pet.set_sleeping(true)
+	pet_in_bed(true)
+	return true
+
+
+func _near_bed(player: CatPlayer) -> bool:
+	return player.global_position.distance_to(to_global(_bed_pos)) < BED_USE_DISTANCE
+
+
+## Cámara desde arriba de la cama mirando al gato dormido.
+func station_camera() -> Vector2:
+	return Vector2(0.0, -0.7)
+
+
+func station_distance() -> float:
+	return 1.15
+
+
+func station_hint() -> String:
+	return "Durmiendo... · Clic: acariciar · E: despertar"
+
+
+func on_station_click() -> void:
+	_sleeper.pet.poke()
+
+
+## Al despertar baja de la cama por el lado de la puerta.
+func exit_point() -> Vector3:
+	return to_global(_bed_pos + Vector3(-1.1, 0, 0.6))
+
+
+func on_station_exit() -> void:
+	_sleeper.pet.set_sleeping(false)
+	pet_in_bed(false)
+	_sleeper = null
+
+
 func _build_props() -> void:
 	# Posiciones: cama a la derecha con el cabecero contra la pared del fondo,
 	# mesita a su izquierda, cuadro encima y alfombra delante.
 	var bed_pos := Vector3(1.6, 0.0, back(0.8))
+	_bed_pos = bed_pos
 	var nightstand_pos := Vector3(0.45, 0.0, back(0.3))
 	# Cama (blender/props/build_bed.py)
 	var bed: Node3D = BED.instantiate()

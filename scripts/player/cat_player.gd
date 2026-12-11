@@ -179,6 +179,8 @@ func _process(_delta: float) -> void:
 	cam_yaw.global_position = pivot.lerp(eye, _eye_blend)
 	# usando un mueble en tercera persona (ducha) la cámara se acerca al gato
 	var dist := STATION_CAM_DISTANCE if (station != null and not _station_fp) else third_distance()
+	if station != null and station.has_method("station_distance"):
+		dist = station.station_distance()
 	spring.spring_length = lerpf(spring.spring_length, dist * (1.0 - _eye_blend), 0.15)
 	# en primera persona la cámara no dibuja al gato (no se ve su propia cabeza)
 	camera.set_cull_mask_value(Mirror.LAYER_CAT, _eye_blend < 0.6)
@@ -282,6 +284,11 @@ func begin_station(user: Node, stand: Vector3, look_at_point: Vector3, first_per
 		# la cámara se pone delante del gato y lo mira a la cara
 		_station_yaw = body_yaw
 		_station_pitch = -0.2
+		# el mueble puede pedir su propio encuadre (p. ej. la cama: desde arriba)
+		if user.has_method("station_camera"):
+			var view: Vector2 = user.station_camera()  # x: giro respecto al cuerpo, y: inclinación
+			_station_yaw = body_yaw + view.x
+			_station_pitch = view.y
 	_hop_to(stand)
 	var t := create_tween().set_parallel().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	t.tween_property(self, "rotation:y", rotation.y + angle_difference(rotation.y, body_yaw), CAMERA_BLEND_TIME)
